@@ -12,7 +12,7 @@ if [[ "$EUID" -ne 0 ]]; then
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-}")" 2>/dev/null && pwd || echo "")"
-REPO_URL="${FARZAD_REPO_URL:-}"
+REPO_URL="${FARZAD_REPO_URL:-https://github.com/Farzaf65/Farzad_UI.git}"
 
 # Detect OS
 source /etc/os-release
