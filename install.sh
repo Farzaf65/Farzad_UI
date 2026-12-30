@@ -52,7 +52,8 @@ PORTAL_PORT="${INPUT_SUBPORT:-8089}"
 read -r -p "Admin username [admin]: " INPUT_USER
 ADMIN_USER="${INPUT_USER:-admin}"
 RAND_PASS="$(openssl rand -base64 12 | tr -dc 'A-Za-z0-9' | head -c 12)"
-ADMIN_PASS="${ADMIN_PASS:-$RAND_PASS}"
+read -r -p "Admin password [${RAND_PASS}]: " INPUT_PASS
+ADMIN_PASS="${INPUT_PASS:-$RAND_PASS}"
 PANEL_PATH="$(openssl rand -hex 4)"
 SECRET_KEY="$(openssl rand -hex 32)"
 
