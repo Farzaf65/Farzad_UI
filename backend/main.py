@@ -6,10 +6,10 @@ import time
 import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -68,7 +68,6 @@ def get_settings_map() -> dict:
         "udp_port": os.environ.get("UDP_PORT", "1194"),
         "tcp_port": os.environ.get("TCP_PORT", "8443"),
         "panel_port": os.environ.get("PANEL_PORT", "8080"),
-        "portal_port": os.environ.get("PORTAL_PORT", "8089"),
         "dns": os.environ.get("CLIENT_DNS", "1.1.1.1"),
         "secondary_dns": "1.0.0.1",
         "cipher": "AES-256-GCM",
@@ -83,16 +82,31 @@ def get_settings_map() -> dict:
     return defaults
 
 
+def _client_row_to_dict(r: Any) -> dict:
+    d = dict(r)
+    d.pop("vpn_password_hash", None)
+    d.pop("vpn_password_salt", None)
+    return d
+
+
 class LoginIn(BaseModel):
     username: str
     password: str
     totp: str = ""
 
 
+class ChangeCredsIn(BaseModel):
+    current_password: str
+    new_username: Optional[str] = None
+    new_password: Optional[str] = None
+
+
 class ClientCreateIn(BaseModel):
+    uid: Optional[str] = None
     name: str
     display_name: Optional[str] = None
     protocol: Literal["udp", "tcp", "both"] = "udp"
+    port: int = 1194
     node_id: str = ""
     endpoint_override: str = ""
     speed_limit_mbps: float = 0
@@ -102,6 +116,8 @@ class ClientCreateIn(BaseModel):
     duration_unit: Literal["minutes", "hours", "days"] = "days"
     vpn_username: Optional[str] = None
     vpn_password: Optional[str] = None
+    download_password: Optional[str] = None
+    sub_token: Optional[str] = None
     primary_dns: str = "1.1.1.1"
     secondary_dns: str = "1.0.0.1"
 
@@ -114,16 +130,52 @@ class RenewIn(BaseModel):
 
 
 class PlanIn(BaseModel):
+    id: Optional[str] = None
     title: str
     duration_value: int = 30
     duration_unit: Literal["minutes", "hours", "days"] = "days"
     total_limit_gb: float = 0
+    daily_limit_gb: float = 0
+    speed_limit_mbps: float = 0
     protocol: Literal["udp", "tcp", "both"] = "udp"
+
+
+class NodeCreateIn(BaseModel):
+    id: Optional[str] = None
+    name: str
+    country_code: str = "DE"
+    country_name_fa: str = ""
+    country_name_en: str = ""
+    role: Literal["main", "exit", "iran-relay"] = "exit"
+    primary_ip: str = ""
+    extra_ips: str = ""
+    domain: str = ""
+    connected_exit_id: Optional[str] = None
+    mode: Literal["direct", "tunnel"] = "direct"
+    status: Literal["active", "offline"] = "active"
+    token: Optional[str] = None
 
 
 class NodeRegisterIn(BaseModel):
     token: str
     ip: str = ""
+
+
+class SettingsUpdateIn(BaseModel):
+    values: dict[str, str]
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "panel": "Farzad",
+        "version": "1.0.0",
+        "host": os.environ.get("HOST", ""),
+        "panel_port": int(os.environ.get("PANEL_PORT", "8080")),
+        "udp_port": int(os.environ.get("UDP_PORT", "1194")),
+        "tcp_port": int(os.environ.get("TCP_PORT", "8443")),
+    }
 
 
 @app.post("/api/auth/login")
@@ -146,6 +198,24 @@ def login(payload: LoginIn):
     return {"token": create_session_token(adm["username"]), "username": adm["username"]}
 
 
+@app.post("/api/auth/change-credentials")
+def change_credentials(payload: ChangeCredsIn, current_user: str = Depends(get_current_admin)):
+    with get_conn() as conn:
+        adm = conn.execute("SELECT * FROM admins WHERE username = ?", (current_user,)).fetchone()
+        if not adm or not verify_password(payload.current_password, adm["password_hash"], adm["salt"]):
+            raise HTTPException(status_code=403, detail="Current password is incorrect")
+        new_u = (payload.new_username or current_user).strip() or current_user
+        if payload.new_password:
+            pw_hash, salt = hash_password(payload.new_password)
+            conn.execute(
+                "UPDATE admins SET username = ?, password_hash = ?, salt = ? WHERE id = ?",
+                (new_u, pw_hash, salt, adm["id"]),
+            )
+        else:
+            conn.execute("UPDATE admins SET username = ? WHERE id = ?", (new_u, adm["id"]))
+    return {"ok": True, "username": new_u, "token": create_session_token(new_u)}
+
+
 @app.get("/api/metrics")
 def metrics(_: str = Depends(get_current_admin)):
     mem_total = mem_avail = 0
@@ -160,6 +230,8 @@ def metrics(_: str = Depends(get_current_admin)):
         pass
     ram_pct = round((1 - (mem_avail / mem_total)) * 100, 1) if mem_total else 0.0
     load1 = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0.0
+    cpu_count = os.cpu_count() or 1
+    cpu_pct = round(min(100.0, (load1 / cpu_count) * 100.0), 1)
     disk = shutil.disk_usage("/")
     disk_pct = round((disk.used / disk.total) * 100, 1) if disk.total else 0.0
     uptime_sec = 0
@@ -169,6 +241,7 @@ def metrics(_: str = Depends(get_current_admin)):
     except Exception:
         pass
     return {
+        "cpu_pct": cpu_pct,
         "cpu_load_1m": round(load1, 2),
         "ram_pct": ram_pct,
         "disk_pct": disk_pct,
@@ -177,14 +250,27 @@ def metrics(_: str = Depends(get_current_admin)):
     }
 
 
+@app.get("/api/settings")
+def read_settings(_: str = Depends(get_current_admin)):
+    return get_settings_map()
+
+
+@app.put("/api/settings")
+def update_settings(payload: SettingsUpdateIn, _: str = Depends(get_current_admin)):
+    with get_conn() as conn:
+        for k, v in payload.values.items():
+            conn.execute(
+                "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                (str(k), str(v)),
+            )
+    return {"ok": True, "settings": get_settings_map()}
+
+
 @app.get("/api/clients")
 def list_clients(_: str = Depends(get_current_admin)):
     with get_conn() as conn:
-        rows = [dict(r) for r in conn.execute("SELECT * FROM clients ORDER BY id DESC").fetchall()]
-    for r in rows:
-        r.pop("vpn_password_hash", None)
-        r.pop("vpn_password_salt", None)
-    return rows
+        rows = conn.execute("SELECT * FROM clients ORDER BY id DESC").fetchall()
+    return [_client_row_to_dict(r) for r in rows]
 
 
 @app.post("/api/clients")
@@ -193,8 +279,9 @@ def create_client(payload: ClientCreateIn, _: str = Depends(get_current_admin)):
     vpn_user = sanitize_slug(payload.vpn_username or slug)
     vpn_pass = payload.vpn_password or secrets.token_urlsafe(8)
     pw_hash, salt = hash_password(vpn_pass)
-    dl_pin = f"{secrets.randbelow(900000) + 100000}"
-    sub_token = secrets.token_hex(8)
+    dl_pin = (payload.download_password or "").strip() or f"{secrets.randbelow(900000) + 100000}"
+    sub_token = (payload.sub_token or "").strip() or secrets.token_hex(8)
+    uid = (payload.uid or "").strip() or f"cli-{secrets.token_hex(6)}"
 
     expires_at = None
     if payload.duration_value > 0:
@@ -208,6 +295,9 @@ def create_client(payload: ClientCreateIn, _: str = Depends(get_current_admin)):
         expires_at = (datetime.now(timezone.utc) + delta).isoformat()
 
     with get_conn() as conn:
+        existing = conn.execute("SELECT uid FROM clients WHERE name = ?", (slug,)).fetchone()
+        if existing:
+            raise HTTPException(status_code=409, detail="Client name already exists")
         conn.execute(
             """
             INSERT INTO clients (
@@ -219,11 +309,11 @@ def create_client(payload: ClientCreateIn, _: str = Depends(get_current_admin)):
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                f"cli-{secrets.token_hex(6)}",
+                uid,
                 slug,
                 payload.display_name,
                 payload.protocol,
-                1194,
+                payload.port,
                 payload.node_id,
                 payload.endpoint_override,
                 payload.speed_limit_mbps,
@@ -243,15 +333,9 @@ def create_client(payload: ClientCreateIn, _: str = Depends(get_current_admin)):
                 sub_token,
             ),
         )
+        row = conn.execute("SELECT * FROM clients WHERE uid = ?", (uid,)).fetchone()
     issue_client_cert(slug)
-    return {
-        "ok": True,
-        "name": slug,
-        "vpn_username": vpn_user,
-        "vpn_password": vpn_pass,
-        "download_password": dl_pin,
-        "sub_token": sub_token,
-    }
+    return {"ok": True, "client": _client_row_to_dict(row)}
 
 
 @app.post("/api/clients/{uid}/renew")
@@ -324,11 +408,21 @@ def list_plans(_: str = Depends(get_current_admin)):
 
 @app.post("/api/plans")
 def create_plan(payload: PlanIn, _: str = Depends(get_current_admin)):
-    pid = f"plan-{secrets.token_hex(5)}"
+    pid = payload.id or f"plan-{secrets.token_hex(5)}"
     with get_conn() as conn:
         conn.execute(
-            "INSERT INTO plans (id, title, duration_value, duration_unit, total_limit_gb, protocol, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (pid, payload.title, payload.duration_value, payload.duration_unit, payload.total_limit_gb, payload.protocol, utcnow()),
+            "INSERT OR REPLACE INTO plans (id, title, duration_value, duration_unit, total_limit_gb, daily_limit_gb, speed_limit_mbps, protocol, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                pid,
+                payload.title,
+                payload.duration_value,
+                payload.duration_unit,
+                payload.total_limit_gb,
+                payload.daily_limit_gb,
+                payload.speed_limit_mbps,
+                payload.protocol,
+                utcnow(),
+            ),
         )
     return {"ok": True, "id": pid}
 
@@ -346,13 +440,55 @@ def list_nodes(_: str = Depends(get_current_admin)):
         return [dict(r) for r in conn.execute("SELECT * FROM nodes").fetchall()]
 
 
+@app.post("/api/nodes")
+def create_node(payload: NodeCreateIn, _: str = Depends(get_current_admin)):
+    nid = payload.id or f"node-{secrets.token_hex(5)}"
+    tok = payload.token or f"fzd_{secrets.token_hex(12)}"
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO nodes (
+                id, name, country_code, country_name_fa, country_name_en, role,
+                primary_ip, extra_ips, domain, connected_exit_id, mode, status, token, last_heartbeat
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                nid,
+                payload.name,
+                payload.country_code,
+                payload.country_name_fa,
+                payload.country_name_en,
+                payload.role,
+                payload.primary_ip,
+                payload.extra_ips,
+                payload.domain,
+                payload.connected_exit_id,
+                payload.mode,
+                payload.status,
+                tok,
+                utcnow(),
+            ),
+        )
+    return {"ok": True, "id": nid, "token": tok}
+
+
+@app.delete("/api/nodes/{node_id}")
+def delete_node(node_id: str, _: str = Depends(get_current_admin)):
+    with get_conn() as conn:
+        conn.execute("DELETE FROM nodes WHERE id = ?", (node_id,))
+    return {"ok": True}
+
+
 @app.post("/api/nodes/register")
 def register_node(payload: NodeRegisterIn):
     with get_conn() as conn:
         node = conn.execute("SELECT id FROM nodes WHERE token = ?", (payload.token,)).fetchone()
         if not node:
             raise HTTPException(status_code=403, detail="Invalid join token")
-        conn.execute("UPDATE nodes SET status = 'active', last_heartbeat = ? WHERE id = ?", (utcnow(), node["id"]))
+        conn.execute(
+            "UPDATE nodes SET status = 'active', last_heartbeat = ? WHERE id = ?",
+            (utcnow(), node["id"]),
+        )
     return {"ok": True, "node_id": node["id"]}
 
 
@@ -407,14 +543,19 @@ def sub_download(token: str, password: str):
     )
 
 
-@app.get("/api/health")
-def health():
-    return {"status": "ok", "panel": "Farzad", "version": "1.0.0"}
+# Serve built React web panel on the exact same HTTPS port (no separate portal port required!)
+if (WEB_DIR / "index.html").exists():
+    assets_dir = WEB_DIR / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
-
-if WEB_DIR.exists():
-    app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        candidate = WEB_DIR / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(WEB_DIR / "index.html"))
 else:
     @app.get("/", response_class=HTMLResponse)
     def root():
-        return "<h1>Farzad Panel API Active</h1><p>Channel: @last_circle_king</p>"
+        return "<h1>Farzad Panel API Active</h1><p>Web UI build missing in /opt/farzad/web. Run <code>farzad update</code>.</p>"

@@ -16,8 +16,7 @@ save_env() {
 
 show_info() {
   source "$ENV_FILE" 2>/dev/null || true
-  echo "Panel URL:  https://${HOST:-SERVER_IP}:${PANEL_PORT:-8080}/${PANEL_PATH:-farzad}/"
-  echo "Portal URL: https://${HOST:-SERVER_IP}:${PORTAL_PORT:-8089}/sub/"
+  echo "Panel URL:  https://${HOST:-SERVER_IP}:${PANEL_PORT:-8080}/"
   echo "Username:   ${ADMIN_USER:-admin}"
   echo "2FA:        ${TWO_FACTOR:-off}"
 }
@@ -56,6 +55,12 @@ case "$CMD" in
         [[ -d "$TMP_REPO/backend" ]] && cp -rf "$TMP_REPO/backend/." /opt/farzad/app/
         [[ -f "$TMP_REPO/farzad" ]] && cp -f "$TMP_REPO/farzad" /usr/local/bin/farzad && chmod +x /usr/local/bin/farzad
         [[ -f /opt/farzad/app/requirements.txt && -x /opt/farzad/venv/bin/pip ]] && /opt/farzad/venv/bin/pip install -r /opt/farzad/app/requirements.txt >/dev/null
+        if [[ -f "$TMP_REPO/package.json" ]] && command -v npm &>/dev/null; then
+          (cd "$TMP_REPO" && npm install --no-audit --no-fund && npm run build)
+          mkdir -p /opt/farzad/web
+          rm -rf /opt/farzad/web/*
+          cp -rf "$TMP_REPO/dist/." /opt/farzad/web/
+        fi
       fi
       rm -rf "$TMP_REPO"
     fi

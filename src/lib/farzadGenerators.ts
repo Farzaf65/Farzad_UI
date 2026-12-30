@@ -32,7 +32,7 @@ export function resolvePanelUrl(settings: PanelSettings): string {
 
 export function resolvePortalBaseUrl(settings: PanelSettings): string {
   const host = resolvePanelHost(settings);
-  return `https://${host}:${settings.portalPort}/sub`;
+  return `https://${host}:${settings.panelPort}/sub`;
 }
 
 export function resolveClientEndpoint(

@@ -23,10 +23,13 @@ import {
   resolvePanelUrl,
 } from '../lib/farzadGenerators';
 
+import { ServerMetrics } from '../lib/api';
+
 interface DashboardViewProps {
   clients: FarzadClient[];
   nodes: FarzadNode[];
   settings: PanelSettings;
+  metrics?: ServerMetrics | null;
   lang: Lang;
   onNavigate: (nav: NavKey) => void;
   onCreateClient: () => void;
@@ -36,6 +39,7 @@ export function DashboardView({
   clients,
   nodes,
   settings,
+  metrics,
   lang,
   onNavigate,
   onCreateClient,
@@ -73,7 +77,7 @@ export function DashboardView({
           : 'Off',
     },
     {
-      name: lang === 'fa' ? `پورتال کاربران (:${settings.portalPort})` : `User Portal (:${settings.portalPort})`,
+      name: lang === 'fa' ? `پنل وب و اشتراک (:${settings.panelPort})` : `Web Panel & Sub (:${settings.panelPort})`,
       ok: true,
       label: lang === 'fa' ? 'فعال' : 'Active',
     },
@@ -91,9 +95,37 @@ export function DashboardView({
   ];
 
   const resourceBars = [
-    { label: 'CPU', value: 0, note: lang === 'fa' ? 'در انتظار اتصال VPS' : 'Awaiting VPS' },
-    { label: 'RAM', value: 0, note: lang === 'fa' ? 'در انتظار اتصال VPS' : 'Awaiting VPS' },
-    { label: lang === 'fa' ? 'دیسک' : 'Disk', value: 0, note: lang === 'fa' ? 'در انتظار اتصال VPS' : 'Awaiting VPS' },
+    {
+      label: 'CPU',
+      value: metrics ? metrics.cpu_pct : 0,
+      note: metrics
+        ? `load ${metrics.cpu_load_1m}`
+        : lang === 'fa'
+          ? 'در انتظار اتصال VPS'
+          : 'Awaiting VPS',
+    },
+    {
+      label: 'RAM',
+      value: metrics ? metrics.ram_pct : 0,
+      note: metrics
+        ? lang === 'fa'
+          ? 'مصرف زنده'
+          : 'Live'
+        : lang === 'fa'
+          ? 'در انتظار اتصال VPS'
+          : 'Awaiting VPS',
+    },
+    {
+      label: lang === 'fa' ? 'دیسک' : 'Disk',
+      value: metrics ? metrics.disk_pct : 0,
+      note: metrics
+        ? lang === 'fa'
+          ? 'مصرف زنده'
+          : 'Live'
+        : lang === 'fa'
+          ? 'در انتظار اتصال VPS'
+          : 'Awaiting VPS',
+    },
   ];
 
   return (

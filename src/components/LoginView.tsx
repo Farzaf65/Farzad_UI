@@ -3,12 +3,14 @@ import { Moon, ShieldAlert, Sun } from 'lucide-react';
 import { FarzadAdmin, Lang, ThemeMode } from '../types/farzad';
 import { hashPassword } from '../lib/crypto';
 import { verifyTotpCode } from '../lib/totp';
+import { apiLogin, setApiToken } from '../lib/api';
 import { SignatureFooter } from './SignatureFooter';
 
 interface LoginViewProps {
   admins: FarzadAdmin[];
   twoFactorEnabled: boolean;
   twoFactorSecret: string;
+  serverMode?: boolean;
   lang: Lang;
   theme: ThemeMode;
   onToggleLang: () => void;
@@ -23,6 +25,7 @@ export function LoginView({
   admins,
   twoFactorEnabled,
   twoFactorSecret,
+  serverMode = false,
   lang,
   theme,
   onToggleLang,
@@ -55,6 +58,30 @@ export function LoginView({
     setLoading(true);
     try {
       const cleanUser = username.trim();
+
+      if (serverMode) {
+        try {
+          const res = await apiLogin(cleanUser, password, totp);
+          setApiToken(res.token);
+          setAttempts(0);
+          onLoginSuccess(res.username);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : '';
+          setError(
+            msg.includes('2FA')
+              ? lang === 'fa'
+                ? 'کد دومرحله‌ای نامعتبر است.'
+                : 'Invalid two-factor code.'
+              : msg.includes('Too many')
+                ? msg
+                : lang === 'fa'
+                  ? 'نام کاربری یا رمز عبور نادرست است.'
+                  : 'Invalid username or password.',
+          );
+        }
+        return;
+      }
+
       const admin = admins.find((a) => a.username === cleanUser);
       const computed = admin ? await hashPassword(password, admin.salt) : '';
 
@@ -202,23 +229,25 @@ export function LoginView({
             </button>
           </form>
 
-          <p className="mt-5 text-center text-[11px] text-slate-500 dark:text-[#9FB0CC]/80">
-            {lang === 'fa' ? (
-              <>
-                ورود پیش‌فرض نمایش:{' '}
-                <span className="font-mono text-slate-700 dark:text-[#E8EEF9]" dir="ltr">
-                  admin / admin
-                </span>
-              </>
-            ) : (
-              <>
-                Default preview login:{' '}
-                <span className="font-mono text-slate-700 dark:text-[#E8EEF9]" dir="ltr">
-                  admin / admin
-                </span>
-              </>
-            )}
-          </p>
+          {!serverMode && (
+            <p className="mt-5 text-center text-[11px] text-slate-500 dark:text-[#9FB0CC]/80">
+              {lang === 'fa' ? (
+                <>
+                  ورود پیش‌فرض نمایش:{' '}
+                  <span className="font-mono text-slate-700 dark:text-[#E8EEF9]" dir="ltr">
+                    admin / admin
+                  </span>
+                </>
+              ) : (
+                <>
+                  Default preview login:{' '}
+                  <span className="font-mono text-slate-700 dark:text-[#E8EEF9]" dir="ltr">
+                    admin / admin
+                  </span>
+                </>
+              )}
+            </p>
+          )}
         </div>
       </main>
 

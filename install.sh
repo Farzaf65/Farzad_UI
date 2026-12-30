@@ -20,14 +20,26 @@ OS_ID="${ID:-unknown}"
 OS_VER="${VERSION_ID:-unknown}"
 echo "Detected OS: $OS_ID $OS_VER"
 
+OVPN_GROUP="nogroup"
 case "$OS_ID" in
   ubuntu|debian)
     apt-get update -y
-    DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv python3-pip openvpn easy-rsa iptables curl git sqlite3 ufw jq openssl
+    DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-venv python3-pip openvpn easy-rsa iptables curl git sqlite3 ufw jq openssl ca-certificates
+    # Install Node.js 22 LTS (required for Vite web UI build)
+    if ! command -v node &>/dev/null || [[ "$(node -v | tr -d 'v' | cut -d. -f1)" -lt 20 ]]; then
+      echo "Installing Node.js 22 LTS..."
+      curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+      DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs
+    fi
     ;;
   almalinux|rocky)
+    OVPN_GROUP="nobody"
     dnf install -y epel-release
-    dnf install -y python3 python3-pip openvpn easy-rsa iptables curl git sqlite jq openssl firewalld
+    dnf install -y python3 python3-pip openvpn easy-rsa iptables curl git sqlite jq openssl firewalld ca-certificates
+    if ! command -v node &>/dev/null || [[ "$(node -v | tr -d 'v' | cut -d. -f1)" -lt 20 ]]; then
+      curl -fsSL https://rpm.nodesource.com/setup_22.x | bash -
+      dnf install -y nodejs
+    fi
     ;;
   *)
     echo "Unsupported OS: $OS_ID $OS_VER (Supported: Ubuntu 22.04/24.04/26.04, Debian 12, AlmaLinux 9, Rocky 9)"
@@ -47,44 +59,48 @@ read -r -p "OpenVPN TCP port [8443]: " INPUT_TCP
 TCP_PORT="${INPUT_TCP:-8443}"
 read -r -p "Panel web port [8080]: " INPUT_PPORT
 PANEL_PORT="${INPUT_PPORT:-8080}"
-read -r -p "User portal port [8089]: " INPUT_SUBPORT
-PORTAL_PORT="${INPUT_SUBPORT:-8089}"
 read -r -p "Admin username [admin]: " INPUT_USER
 ADMIN_USER="${INPUT_USER:-admin}"
 RAND_PASS="$(openssl rand -base64 12 | tr -dc 'A-Za-z0-9' | head -c 12)"
 read -r -p "Admin password [${RAND_PASS}]: " INPUT_PASS
 ADMIN_PASS="${INPUT_PASS:-$RAND_PASS}"
-PANEL_PATH="$(openssl rand -hex 4)"
 SECRET_KEY="$(openssl rand -hex 32)"
 
-mkdir -p /opt/farzad/app /opt/farzad/data /opt/farzad/backups /opt/farzad/ssl /etc/openvpn/server /etc/openvpn/ccd /var/log/openvpn /root/ovpn-clients
+mkdir -p /opt/farzad/app /opt/farzad/web /opt/farzad/data /opt/farzad/backups /opt/farzad/ssl /etc/openvpn/server /etc/openvpn/ccd /var/log/openvpn /root/ovpn-clients
 
-# Install backend + CLI (from local repo directory or GitHub clone)
-if [[ -n "$SCRIPT_DIR" && -d "$SCRIPT_DIR/backend" ]]; then
-  cp -rf "$SCRIPT_DIR/backend/." /opt/farzad/app/
-  [[ -f "$SCRIPT_DIR/farzad" ]] && cp -f "$SCRIPT_DIR/farzad" /usr/local/bin/farzad
+# Prepare full source directory (local folder or fresh GitHub clone)
+SRC_DIR=""
+TMP_REPO=""
+if [[ -n "$SCRIPT_DIR" && -d "$SCRIPT_DIR/backend" && -f "$SCRIPT_DIR/package.json" ]]; then
+  SRC_DIR="$SCRIPT_DIR"
 else
-  if [[ -z "$REPO_URL" ]]; then
-    read -r -p "GitHub repository URL (e.g. https://github.com/USER/farzad-nexus.git): " REPO_URL
-  fi
-  if [[ -n "$REPO_URL" ]]; then
-    TMP_REPO="$(mktemp -d)"
-    echo "Cloning ${REPO_URL}..."
-    if git clone --depth 1 "$REPO_URL" "$TMP_REPO"; then
-      [[ -d "$TMP_REPO/backend" ]] && cp -rf "$TMP_REPO/backend/." /opt/farzad/app/
-      [[ -f "$TMP_REPO/farzad" ]] && cp -f "$TMP_REPO/farzad" /usr/local/bin/farzad
-    fi
-    rm -rf "$TMP_REPO"
-  fi
+  TMP_REPO="$(mktemp -d)"
+  echo "Downloading Farzad Panel from ${REPO_URL}..."
+  git clone --depth 1 "$REPO_URL" "$TMP_REPO"
+  SRC_DIR="$TMP_REPO"
 fi
-[[ -f /usr/local/bin/farzad ]] && chmod +x /usr/local/bin/farzad
+
+# Copy backend + CLI
+cp -rf "$SRC_DIR/backend/." /opt/farzad/app/
+cp -f "$SRC_DIR/farzad" /usr/local/bin/farzad
+chmod +x /usr/local/bin/farzad
+
+# Build React Web UI and deploy to /opt/farzad/web
+echo "Building Farzad Web UI (this takes ~20-40 seconds)..."
+(
+  cd "$SRC_DIR"
+  npm install --no-audit --no-fund
+  npm run build
+)
+rm -rf /opt/farzad/web/*
+cp -rf "$SRC_DIR/dist/." /opt/farzad/web/
+
+[[ -n "$TMP_REPO" ]] && rm -rf "$TMP_REPO"
 
 # Set up isolated Python virtual environment for FastAPI + SQLite
-if [[ -f /opt/farzad/app/requirements.txt ]]; then
-  python3 -m venv /opt/farzad/venv
-  /opt/farzad/venv/bin/pip install --upgrade pip >/dev/null
-  /opt/farzad/venv/bin/pip install -r /opt/farzad/app/requirements.txt
-fi
+python3 -m venv /opt/farzad/venv
+/opt/farzad/venv/bin/pip install --upgrade pip >/dev/null
+/opt/farzad/venv/bin/pip install -r /opt/farzad/app/requirements.txt
 
 # TLS Certificate (Let's Encrypt for domain, self-signed for IP)
 if [[ "$HOST" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -127,7 +143,7 @@ port ${UDP_PORT}
 proto udp
 dev tun-udp
 user nobody
-group nogroup
+group ${OVPN_GROUP}
 persist-key
 persist-tun
 ca /etc/openvpn/server/ca.crt
@@ -162,7 +178,7 @@ port ${TCP_PORT}
 proto tcp
 dev tun-tcp
 user nobody
-group nogroup
+group ${OVPN_GROUP}
 persist-key
 persist-tun
 ca /etc/openvpn/server/ca.crt
@@ -199,18 +215,16 @@ iptables -t nat -C POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/n
 iptables -t nat -C POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
   iptables -t nat -A POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE
 
-# Firewall rules (UFW on Ubuntu/Debian, firewalld on AlmaLinux/Rocky)
+# Firewall rules (single panel port + OpenVPN UDP/TCP)
 if command -v ufw &>/dev/null; then
   ufw allow "${UDP_PORT}/udp" || true
   ufw allow "${TCP_PORT}/tcp" || true
   ufw allow "${PANEL_PORT}/tcp" || true
-  ufw allow "${PORTAL_PORT}/tcp" || true
 elif command -v firewall-cmd &>/dev/null; then
   systemctl enable --now firewalld || true
   firewall-cmd --permanent --add-port="${UDP_PORT}/udp" || true
   firewall-cmd --permanent --add-port="${TCP_PORT}/tcp" || true
   firewall-cmd --permanent --add-port="${PANEL_PORT}/tcp" || true
-  firewall-cmd --permanent --add-port="${PORTAL_PORT}/tcp" || true
   firewall-cmd --permanent --add-masquerade || true
   firewall-cmd --reload || true
 fi
@@ -219,8 +233,6 @@ fi
 cat > /opt/farzad/panel.env <<EOF
 HOST=${HOST}
 PANEL_PORT=${PANEL_PORT}
-PORTAL_PORT=${PORTAL_PORT}
-PANEL_PATH=${PANEL_PATH}
 ADMIN_USER=${ADMIN_USER}
 CLIENT_DNS=${CLIENT_DNS}
 UDP_PORT=${UDP_PORT}
@@ -232,12 +244,10 @@ REPO_URL=${REPO_URL}
 EOF
 chmod 600 /opt/farzad/panel.env
 
-# Seed SQLite admin hash if backend exists
-if [[ -f /opt/farzad/app/reset_admin.py && -x /opt/farzad/venv/bin/python3 ]]; then
-  FARZAD_DATA_DIR=/opt/farzad/data /opt/farzad/venv/bin/python3 /opt/farzad/app/reset_admin.py "${ADMIN_USER}" "${ADMIN_PASS}"
-fi
+# Seed SQLite admin hash
+FARZAD_DATA_DIR=/opt/farzad/data /opt/farzad/venv/bin/python3 /opt/farzad/app/reset_admin.py "${ADMIN_USER}" "${ADMIN_PASS}"
 
-# Save systemd service template
+# Save systemd service
 cat > /etc/systemd/system/farzad-panel.service <<'UNIT'
 [Unit]
 Description=Farzad OpenVPN Management Panel
@@ -267,19 +277,17 @@ chmod +x /etc/cron.daily/farzad-backup
 
 systemctl daemon-reload
 systemctl enable --now openvpn-server@udp openvpn-server@tcp || true
-if [[ -f /opt/farzad/app/main.py && -x /opt/farzad/venv/bin/uvicorn ]]; then
-  systemctl enable --now farzad-panel || true
-fi
+systemctl enable --now farzad-panel || true
+systemctl restart farzad-panel || true
 
 echo ""
 echo "=================================================="
 echo "  Farzad Panel v1.0 installed successfully!"
 echo "  OS:          ${OS_ID} ${OS_VER}"
-echo "  Panel API:   https://${HOST}:${PANEL_PORT}/"
-echo "  Portal URL:  https://${HOST}:${PORTAL_PORT}/sub/"
+echo "  Panel URL:   https://${HOST}:${PANEL_PORT}/"
 echo "  Username:    ${ADMIN_USER}"
 echo "  Password:    ${ADMIN_PASS}  (shown once!)"
-echo "  Open ports:  ${UDP_PORT}/udp, ${TCP_PORT}/tcp, ${PANEL_PORT}/tcp, ${PORTAL_PORT}/tcp"
+echo "  Open ports:  ${UDP_PORT}/udp, ${TCP_PORT}/tcp, ${PANEL_PORT}/tcp"
 echo "  Commands:    farzad (menu) | info | status | logs | restart | update | reset-password | uninstall"
 echo "  Channel:     @last_circle_king"
 echo "=================================================="
