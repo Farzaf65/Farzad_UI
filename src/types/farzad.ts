@@ -136,6 +136,11 @@ export interface PanelSettings {
   globalOvpnAddress: string; // Optional Iran tunnel IP override
   networkInterface: string;
   osLabel: string;
+  countryCode?: string;
+  countryNameFa?: string;
+  countryNameEn?: string;
+  city?: string;
+  isp?: string;
   tunnelPort: number;
   tunnelPortRangeStart: number;
   tunnelPortRangeEnd: number;
@@ -265,6 +270,7 @@ export const DNS_PRESETS: DnsPreset[] = [
 ];
 
 export const COUNTRY_PRESETS: Array<{ code: string; fa: string; en: string }> = [
+  { code: 'PL', fa: 'لهستان', en: 'Poland' },
   { code: 'DE', fa: 'آلمان', en: 'Germany' },
   { code: 'NL', fa: 'هلند', en: 'Netherlands' },
   { code: 'IR', fa: 'ایران', en: 'Iran' },
@@ -276,6 +282,15 @@ export const COUNTRY_PRESETS: Array<{ code: string; fa: string; en: string }> = 
   { code: 'AE', fa: 'امارات', en: 'UAE' },
   { code: 'SE', fa: 'سوئد', en: 'Sweden' },
   { code: 'SG', fa: 'سنگاپور', en: 'Singapore' },
+  { code: 'CH', fa: 'سوئیس', en: 'Switzerland' },
+  { code: 'AT', fa: 'اتریش', en: 'Austria' },
+  { code: 'IT', fa: 'ایتالیا', en: 'Italy' },
+  { code: 'ES', fa: 'اسپانیا', en: 'Spain' },
+  { code: 'CA', fa: 'کانادا', en: 'Canada' },
+  { code: 'RO', fa: 'رومانی', en: 'Romania' },
+  { code: 'BG', fa: 'بلغارستان', en: 'Bulgaria' },
+  { code: 'UA', fa: 'اوکراین', en: 'Ukraine' },
+  { code: 'JP', fa: 'ژاپن', en: 'Japan' },
 ];
 
 export function countryFlag(code: string): string {
@@ -304,7 +319,7 @@ export function guessCountryFromIp(ip: string): { code: string; fa: string; en: 
   if (clean.startsWith('95.')) {
     return { code: 'FI', fa: 'فنلاند', en: 'Finland' };
   }
-  return { code: 'DE', fa: 'آلمان', en: 'Germany' };
+  return { code: '', fa: 'نامشخص', en: 'Unknown' };
 }
 
 export const DEFAULT_SETTINGS: PanelSettings = {

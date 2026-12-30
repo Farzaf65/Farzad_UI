@@ -39,9 +39,14 @@ import {
 import { getNextAvailablePort, sanitizeName } from './lib/farzadGenerators';
 import { randomPassword, randomPin, randomToken } from './lib/crypto';
 import {
+  apiFetchClients,
   apiFetchMetrics,
+  apiFetchNodes,
+  apiFetchPlans,
+  apiFetchPublicSub,
   apiRequest,
   getApiToken,
+  mapServerClient,
   probeServerHealth,
   ServerMetrics,
   setApiToken,
@@ -79,16 +84,113 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [serverMode, setServerMode] = useState(false);
   const [metrics, setMetrics] = useState<ServerMetrics | null>(null);
+  const [directSubToken] = useState<string | null>(() => {
+    const m = window.location.pathname.match(/^\/sub\/([^/?#]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  });
+  const [directSubClient, setDirectSubClient] = useState<FarzadClient | null>(null);
+  const [directSubError, setDirectSubError] = useState<string | null>(null);
+  const [directSubLoading, setDirectSubLoading] = useState<boolean>(() => {
+    return /^\/sub\/[^/?#]+/.test(window.location.pathname);
+  });
 
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 2400);
   };
 
+  const hydrateFromServer = async () => {
+    if (!getApiToken()) return;
+    try {
+      const [srvClients, srvNodes, srvPlans] = await Promise.all([
+        apiFetchClients(),
+        apiFetchNodes(),
+        apiFetchPlans(),
+      ]);
+      setState((prev) =>
+        prev
+          ? {
+              ...prev,
+              clients: srvClients,
+              nodes: srvNodes,
+              plans: srvPlans,
+              updatedAt: new Date().toISOString(),
+            }
+          : prev,
+      );
+    } catch {
+      // Token may be expired; leave state as-is
+    }
+  };
+
+  const loadDirectSub = async (token: string, isServer: boolean, localClients: FarzadClient[] = []) => {
+    setDirectSubLoading(true);
+    setDirectSubError(null);
+    if (isServer) {
+      try {
+        const info = await apiFetchPublicSub(token);
+        const mapped: FarzadClient = {
+          id: 0,
+          uid: info.uid,
+          name: info.name,
+          displayName: info.display_name || undefined,
+          protocol: info.protocol,
+          port: info.port,
+          nodeId: '',
+          endpointOverride: info.endpoint,
+          speedLimitMbps: info.speed_limit_mbps,
+          dailyLimitGb: 0,
+          totalLimitGb: info.total_limit_gb,
+          durationValue: 0,
+          durationUnit: 'days',
+          createdAt: info.created_at,
+          expiresAt: info.expires_at,
+          status: info.status,
+          online: info.online,
+          internalIp: '',
+          lastSeen: info.created_at,
+          downloadGb: info.download_gb,
+          uploadGb: info.upload_gb,
+          todayGb: info.today_gb,
+          instantSpeedMbps: 0,
+          downloadPassword: '',
+          vpnUsername: info.vpn_username,
+          vpnPassword: info.vpn_password,
+          subToken: info.sub_token,
+        };
+        setDirectSubClient(mapped);
+        setState((prev) =>
+          prev
+            ? {
+                ...prev,
+                settings: {
+                  ...prev.settings,
+                  countryCode: info.country_code || prev.settings.countryCode,
+                  panelPort: info.panel_port || prev.settings.panelPort,
+                },
+              }
+            : prev,
+        );
+      } catch (err) {
+        setDirectSubError(err instanceof Error ? err.message : 'Subscription link not found');
+      } finally {
+        setDirectSubLoading(false);
+      }
+    } else {
+      const found = localClients.find((c) => c.subToken === token) || null;
+      if (!found) {
+        setDirectSubError('Subscription link not found');
+      }
+      setDirectSubClient(found);
+      setDirectSubLoading(false);
+    }
+  };
+
   useEffect(() => {
     let active = true;
-    Promise.all([loadFarzadState(), probeServerHealth()]).then(([loaded, health]) => {
+    Promise.all([loadFarzadState(), probeServerHealth()]).then(async ([loaded, health]) => {
       if (!active) return;
+      const isServer = Boolean(health);
       if (health) {
         setServerMode(true);
         loaded.settings.serverIp = health.host || loaded.settings.serverIp;
@@ -96,12 +198,35 @@ export default function App() {
         loaded.settings.portalPort = health.panel_port || loaded.settings.portalPort;
         loaded.settings.udpPort = health.udp_port || loaded.settings.udpPort;
         loaded.settings.tcpPort = health.tcp_port || loaded.settings.tcpPort;
-        if (!getApiToken()) {
-          setCurrentUser(null);
-          saveSessionUser(null);
+        loaded.settings.countryCode = health.country_code || '';
+        loaded.settings.countryNameEn = health.country_name_en || '';
+        loaded.settings.countryNameFa = health.country_name_fa || '';
+        loaded.settings.city = health.city || '';
+        loaded.settings.isp = health.isp || '';
+        if (!directSubToken) {
+          if (!getApiToken()) {
+            setCurrentUser(null);
+            saveSessionUser(null);
+          } else {
+            try {
+              const [srvClients, srvNodes, srvPlans] = await Promise.all([
+                apiFetchClients(),
+                apiFetchNodes(),
+                apiFetchPlans(),
+              ]);
+              loaded.clients = srvClients;
+              loaded.nodes = srvNodes;
+              loaded.plans = srvPlans;
+            } catch {
+              // Leave local state if session expired
+            }
+          }
         }
       }
-      setState(loaded);
+      if (active) setState(loaded);
+      if (active && directSubToken) {
+        await loadDirectSub(directSubToken, isServer, loaded.clients);
+      }
     });
     return () => {
       active = false;
@@ -158,6 +283,9 @@ export default function App() {
   const handleLoginSuccess = (username: string) => {
     setCurrentUser(username);
     saveSessionUser(username);
+    if (serverMode) {
+      void hydrateFromServer();
+    }
   };
 
   const handleLogout = () => {
@@ -169,7 +297,46 @@ export default function App() {
     setActiveNav('dashboard');
   };
 
-  // Sub-portal preview (no login required, password-gated download inside)
+  // Direct public /sub/{token} route (no admin login, no download password)
+  if (directSubToken) {
+    if (directSubLoading) {
+      return (
+        <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex items-center justify-center text-sm font-mono">
+          {lang === 'fa' ? 'در حال بارگذاری اشتراک...' : 'Loading subscription...'}
+        </div>
+      );
+    }
+    if (directSubError || !directSubClient) {
+      return (
+        <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <div className="text-lg font-bold text-red-400">
+            {lang === 'fa' ? 'لینک اشتراک معتبر نیست یا حذف شده است.' : 'Invalid or expired subscription link.'}
+          </div>
+          <p className="text-xs text-[#9FB0CC] font-mono" dir="ltr">
+            {directSubError || ''}
+          </p>
+        </div>
+      );
+    }
+    return (
+      <SubPortalView
+        client={directSubClient}
+        settings={settings}
+        nodes={nodes}
+        sharedCerts={sharedCerts}
+        serverMode={serverMode}
+        isDirectSubRoute
+        onRefresh={() => loadDirectSub(directSubToken, serverMode, clients)}
+        lang={lang}
+        theme={theme}
+        onToggleLang={toggleLang}
+        onToggleTheme={toggleTheme}
+        onBack={() => {}}
+      />
+    );
+  }
+
+  // Sub-portal opened from inside the panel
   const portalClient = portalClientUid
     ? clients.find((c) => c.uid === portalClientUid) || null
     : null;
@@ -180,6 +347,8 @@ export default function App() {
         settings={settings}
         nodes={nodes}
         sharedCerts={sharedCerts}
+        serverMode={serverMode}
+        onRefresh={serverMode ? hydrateFromServer : undefined}
         lang={lang}
         theme={theme}
         onToggleLang={toggleLang}
@@ -244,47 +413,8 @@ export default function App() {
       const uid = `cli-${Date.now()}`;
       const dlPin = randomPin(6);
       const subToken = randomToken(16);
-      updateState((prev) => {
-        const nextId = Math.max(0, ...prev.clients.map((c) => c.id)) + 1;
-        const octet = Math.min(254, nextId + 1);
-        const newClient: FarzadClient = {
-          id: nextId,
-          uid,
-          name: data.name,
-          displayName: data.displayName,
-          protocol: data.protocol,
-          port: data.port || getNextAvailablePort(prev.clients, prev.settings),
-          nodeId: data.nodeId,
-          endpointOverride: data.endpointOverride,
-          speedLimitMbps: data.speedLimitMbps,
-          dailyLimitGb: data.dailyLimitGb,
-          totalLimitGb: data.totalLimitGb,
-          durationValue: data.durationValue,
-          durationUnit: data.durationUnit,
-          createdAt: new Date().toISOString(),
-          expiresAt: computeExpiresAt(data.durationValue, data.durationUnit),
-          status: 'active',
-          online: false,
-          internalIp: `10.8.0.${octet}`,
-          lastSeen: new Date().toISOString(),
-          downloadGb: 0,
-          uploadGb: 0,
-          todayGb: 0,
-          instantSpeedMbps: 0,
-          downloadPassword: dlPin,
-          vpnUsername: data.vpnUsername,
-          vpnPassword: data.vpnPassword,
-          primaryDns: data.primaryDns,
-          secondaryDns: data.secondaryDns,
-          subToken,
-          clientCert: data.clientCert,
-          clientKey: data.clientKey,
-          autoGeneratedCert: data.autoGeneratedCert,
-        };
-        return { ...prev, clients: [newClient, ...prev.clients] };
-      });
       if (serverMode) {
-        apiRequest('/api/clients', {
+        apiRequest<{ ok: boolean; client: Record<string, unknown> }>('/api/clients', {
           method: 'POST',
           body: JSON.stringify({
             uid,
@@ -306,9 +436,58 @@ export default function App() {
             primary_dns: data.primaryDns,
             secondary_dns: data.secondaryDns,
           }),
-        }).catch(() => {});
+        })
+          .then((res) => {
+            const created = mapServerClient(res.client);
+            updateState((prev) => ({ ...prev, clients: [created, ...prev.clients] }));
+            showToast(lang === 'fa' ? 'کاربر جدید با گواهی واقعی ساخته شد.' : 'User created with OpenVPN certificate.');
+          })
+          .catch((err) => {
+            const msg = err instanceof Error ? err.message : 'Failed to create user';
+            showToast(lang === 'fa' ? `خطا در ساخت کاربر: ${msg}` : `Error: ${msg}`);
+          });
+      } else {
+        updateState((prev) => {
+          const nextId = Math.max(0, ...prev.clients.map((c) => c.id)) + 1;
+          const octet = Math.min(254, nextId + 1);
+          const newClient: FarzadClient = {
+            id: nextId,
+            uid,
+            name: data.name,
+            displayName: data.displayName,
+            protocol: data.protocol,
+            port: data.port || getNextAvailablePort(prev.clients, prev.settings),
+            nodeId: data.nodeId,
+            endpointOverride: data.endpointOverride,
+            speedLimitMbps: data.speedLimitMbps,
+            dailyLimitGb: data.dailyLimitGb,
+            totalLimitGb: data.totalLimitGb,
+            durationValue: data.durationValue,
+            durationUnit: data.durationUnit,
+            createdAt: new Date().toISOString(),
+            expiresAt: computeExpiresAt(data.durationValue, data.durationUnit),
+            status: 'active',
+            online: false,
+            internalIp: `10.8.0.${octet}`,
+            lastSeen: new Date().toISOString(),
+            downloadGb: 0,
+            uploadGb: 0,
+            todayGb: 0,
+            instantSpeedMbps: 0,
+            downloadPassword: dlPin,
+            vpnUsername: data.vpnUsername,
+            vpnPassword: data.vpnPassword,
+            primaryDns: data.primaryDns,
+            secondaryDns: data.secondaryDns,
+            subToken,
+            clientCert: data.clientCert,
+            clientKey: data.clientKey,
+            autoGeneratedCert: data.autoGeneratedCert,
+          };
+          return { ...prev, clients: [newClient, ...prev.clients] };
+        });
+        showToast(lang === 'fa' ? 'کاربر جدید با موفقیت ساخته شد.' : 'User created.');
       }
-      showToast(lang === 'fa' ? 'کاربر جدید با موفقیت ساخته شد.' : 'User created.');
     }
     setModalOpen(false);
     setEditingClient(null);
@@ -513,7 +692,13 @@ export default function App() {
   const handleAddNode = (node: FarzadNode) => {
     updateState((prev) => ({ ...prev, nodes: [...prev.nodes, node] }));
     if (serverMode) {
-      apiRequest('/api/nodes', {
+      apiRequest<{
+        ok: boolean;
+        id: string;
+        country_code?: string;
+        country_name_fa?: string;
+        country_name_en?: string;
+      }>('/api/nodes', {
         method: 'POST',
         body: JSON.stringify({
           id: node.id,
@@ -530,7 +715,25 @@ export default function App() {
           status: node.status,
           token: node.token,
         }),
-      }).catch(() => {});
+      })
+        .then((res) => {
+          if (res.country_code) {
+            updateState((prev) => ({
+              ...prev,
+              nodes: prev.nodes.map((n) =>
+                n.id === node.id
+                  ? {
+                      ...n,
+                      countryCode: res.country_code || n.countryCode,
+                      countryNameFa: res.country_name_fa || n.countryNameFa,
+                      countryNameEn: res.country_name_en || n.countryNameEn,
+                    }
+                  : n,
+              ),
+            }));
+          }
+        })
+        .catch(() => {});
     }
   };
 
@@ -548,6 +751,9 @@ export default function App() {
         n.id === id ? { ...n, status: n.status === 'active' ? 'offline' : 'active' } : n,
       ),
     }));
+    if (serverMode) {
+      apiRequest(`/api/nodes/${encodeURIComponent(id)}/toggle`, { method: 'POST' }).catch(() => {});
+    }
   };
 
   const handleUpdateSettings = (patch: Partial<PanelSettings>) => {
@@ -823,6 +1029,8 @@ export default function App() {
               nodes={nodes}
               settings={settings}
               sharedCerts={sharedCerts}
+              serverMode={serverMode}
+              onNotify={showToast}
               lang={lang}
               onCreateNew={() => {
                 setEditingClient(null);
@@ -869,6 +1077,7 @@ export default function App() {
               nodes={nodes}
               clients={clients}
               settings={settings}
+              serverMode={serverMode}
               lang={lang}
               onAddNode={handleAddNode}
               onDeleteNode={handleDeleteNode}

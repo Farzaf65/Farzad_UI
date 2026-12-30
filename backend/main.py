@@ -1,8 +1,11 @@
 import io
+import json
 import os
 import secrets
 import shutil
 import time
+import urllib.error
+import urllib.request
 import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -16,6 +19,7 @@ from pydantic import BaseModel
 from database import DB_PATH, get_conn, init_db, utcnow
 from openvpn_manager import (
     build_ovpn,
+    has_server_pki,
     issue_client_cert,
     revoke_client_cert,
     sanitize_slug,
@@ -35,6 +39,140 @@ from security import (
 app = FastAPI(title="Farzad Panel API", version="1.0.0")
 WEB_DIR = Path("/opt/farzad/web")
 
+COUNTRY_FA_MAP = {
+    "PL": "لهستان",
+    "DE": "آلمان",
+    "NL": "هلند",
+    "IR": "ایران",
+    "FR": "فرانسه",
+    "FI": "فنلاند",
+    "GB": "انگلیس",
+    "US": "آمریکا",
+    "TR": "ترکیه",
+    "AE": "امارات",
+    "SE": "سوئد",
+    "SG": "سنگاپور",
+    "CH": "سوئیس",
+    "AT": "اتریش",
+    "IT": "ایتالیا",
+    "ES": "اسپانیا",
+    "CA": "کانادا",
+    "JP": "ژاپن",
+    "RO": "رومانی",
+    "BG": "بلغارستان",
+    "UA": "اوکراین",
+    "CZ": "جمهوری چک",
+    "BE": "بلژیک",
+    "NO": "نروژ",
+    "DK": "دانمارک",
+    "IE": "ایرلند",
+    "RU": "روسیه",
+    "LT": "لیتوانی",
+    "LV": "لتونی",
+    "EE": "استونی",
+    "HU": "مجارستان",
+    "SK": "اسلواکی",
+    "GR": "یونان",
+    "PT": "پرتغال",
+}
+
+
+def lookup_geoip(ip: str, use_cache: bool = True) -> dict:
+    clean_ip = (ip or "").strip()
+    if not clean_ip:
+        return {"ip": "", "country_code": "", "country_name_en": "", "country_name_fa": "", "city": "", "isp": ""}
+
+    cache_key = f"geoip_cache_{clean_ip}"
+    if use_cache:
+        try:
+            with get_conn() as conn:
+                row = conn.execute("SELECT value FROM settings WHERE key = ?", (cache_key,)).fetchone()
+            if row and row["value"]:
+                cached = json.loads(row["value"])
+                if isinstance(cached, dict) and cached.get("country_code"):
+                    return cached
+        except Exception:
+            pass
+
+    result = {
+        "ip": clean_ip,
+        "country_code": "",
+        "country_name_en": "",
+        "country_name_fa": "",
+        "city": "",
+        "isp": "",
+    }
+    try:
+        req = urllib.request.Request(
+            f"https://ipwho.is/{clean_ip}",
+            headers={"User-Agent": "FarzadPanel/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        if data.get("success"):
+            code = str(data.get("country_code") or "").upper()
+            name_en = str(data.get("country") or "")
+            name_fa = COUNTRY_FA_MAP.get(code, name_en)
+            conn_info = data.get("connection") or {}
+            isp = str(conn_info.get("isp") or conn_info.get("org") or "")
+            result = {
+                "ip": clean_ip,
+                "country_code": code,
+                "country_name_en": name_en,
+                "country_name_fa": name_fa,
+                "city": str(data.get("city") or ""),
+                "isp": isp,
+            }
+            with get_conn() as conn:
+                conn.execute(
+                    "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                    (cache_key, json.dumps(result, ensure_ascii=False)),
+                )
+    except Exception:
+        pass
+    return result
+
+
+def ensure_main_server_node() -> dict:
+    host = os.environ.get("HOST", "").strip()
+    geo = lookup_geoip(host) if host else {"country_code": "", "country_name_en": "", "country_name_fa": "", "city": "", "isp": ""}
+    if host:
+        with get_conn() as conn:
+            existing = conn.execute("SELECT id, country_code FROM nodes WHERE role = 'main' LIMIT 1").fetchone()
+            if not existing:
+                code = geo.get("country_code") or ""
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO nodes (
+                        id, name, country_code, country_name_fa, country_name_en, role,
+                        primary_ip, extra_ips, domain, connected_exit_id, mode, status, token, last_heartbeat
+                    ) VALUES (?, ?, ?, ?, ?, 'main', ?, '', '', NULL, 'direct', 'active', ?, ?)
+                    """,
+                    (
+                        "node-main-vps",
+                        "Main Server",
+                        code,
+                        geo.get("country_name_fa") or code,
+                        geo.get("country_name_en") or code,
+                        host,
+                        f"fzd_main_{secrets.token_hex(6)}",
+                        utcnow(),
+                    ),
+                )
+            elif not existing["country_code"] and geo.get("country_code"):
+                conn.execute(
+                    "UPDATE nodes SET country_code = ?, country_name_fa = ?, country_name_en = ?, primary_ip = ?, last_heartbeat = ? WHERE id = ?",
+                    (
+                        geo["country_code"],
+                        geo["country_name_fa"],
+                        geo["country_name_en"],
+                        host,
+                        utcnow(),
+                        existing["id"],
+                    ),
+                )
+    return geo
+
 
 @app.on_event("startup")
 def startup() -> None:
@@ -50,6 +188,7 @@ def startup() -> None:
                 (admin_user, pw_hash, salt, utcnow()),
             )
             print(f"[Farzad] Initial admin created -> {admin_user} / {admin_pass}")
+    ensure_main_server_node()
 
 
 def get_current_admin(authorization: Optional[str] = Header(default=None)) -> str:
@@ -82,11 +221,98 @@ def get_settings_map() -> dict:
     return defaults
 
 
-def _client_row_to_dict(r: Any) -> dict:
+def _parse_openvpn_status_logs() -> dict[str, dict]:
+    """Read live OpenVPN status-udp.log / status-tcp.log (version 1/2/3 format)."""
+    live: dict[str, dict] = {}
+    for fname in ("status-udp.log", "status-tcp.log"):
+        path = Path("/var/log/openvpn") / fname
+        if not path.exists():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            continue
+        in_clients = False
+        for raw_line in text.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            if line.startswith("Common Name,Real Address"):
+                in_clients = True
+                continue
+            if line.startswith("ROUTING TABLE") or line.startswith("GLOBAL STATS"):
+                in_clients = False
+                continue
+            if line.startswith("CLIENT_LIST,"):
+                parts = line.split(",")
+                if len(parts) >= 7:
+                    cn = sanitize_slug(parts[1])
+                    try:
+                        rx_bytes = int(parts[5])
+                        tx_bytes = int(parts[6])
+                    except ValueError:
+                        rx_bytes = tx_bytes = 0
+                    prev = live.get(cn, {"online": True, "rx": 0, "tx": 0})
+                    live[cn] = {"online": True, "rx": prev["rx"] + rx_bytes, "tx": prev["tx"] + tx_bytes}
+            elif in_clients and "," in line:
+                parts = line.split(",")
+                if len(parts) >= 4:
+                    cn = sanitize_slug(parts[0])
+                    try:
+                        rx_bytes = int(parts[2])
+                        tx_bytes = int(parts[3])
+                    except ValueError:
+                        rx_bytes = tx_bytes = 0
+                    prev = live.get(cn, {"online": True, "rx": 0, "tx": 0})
+                    live[cn] = {"online": True, "rx": prev["rx"] + rx_bytes, "tx": prev["tx"] + tx_bytes}
+    return live
+
+
+def _client_row_to_dict(r: Any, live_map: Optional[dict[str, dict]] = None) -> dict:
     d = dict(r)
     d.pop("vpn_password_hash", None)
     d.pop("vpn_password_salt", None)
+    cn = sanitize_slug(d.get("name", ""))
+    info = (live_map or {}).get(cn)
+    if info:
+        d["online"] = True
+        d["download_gb"] = max(float(d.get("download_gb") or 0), round(info["tx"] / (1024 ** 3), 3))
+        d["upload_gb"] = max(float(d.get("upload_gb") or 0), round(info["rx"] / (1024 ** 3), 3))
+    else:
+        d["online"] = False
     return d
+
+
+def _build_ovpn_response(client: dict, settings: dict) -> Response:
+    cn = sanitize_slug(client["name"])
+    ok, err = issue_client_cert(cn)
+    if not ok:
+        raise HTTPException(status_code=500, detail=f"Certificate error: {err}")
+
+    try:
+        if client["protocol"] == "both":
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr(f"{cn}-udp.ovpn", build_ovpn(client, "udp", settings))
+                zf.writestr(f"{cn}-tcp.ovpn", build_ovpn(client, "tcp", settings))
+                zf.writestr(
+                    "README.txt",
+                    f"Farzad Panel — OpenVPN Profile\nUDP file: {cn}-udp.ovpn\nTCP file: {cn}-tcp.ovpn\nChannel: @last_circle_king\n",
+                )
+            buf.seek(0)
+            return StreamingResponse(
+                buf,
+                media_type="application/zip",
+                headers={"Content-Disposition": f'attachment; filename="{cn}-farzad.zip"'},
+            )
+        ovpn = build_ovpn(client, client["protocol"], settings)
+        return Response(
+            content=ovpn,
+            media_type="application/x-openvpn-profile",
+            headers={"Content-Disposition": f'attachment; filename="{cn}-{client["protocol"]}.ovpn"'},
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
 
 
 class LoginIn(BaseModel):
@@ -143,7 +369,7 @@ class PlanIn(BaseModel):
 class NodeCreateIn(BaseModel):
     id: Optional[str] = None
     name: str
-    country_code: str = "DE"
+    country_code: str = ""
     country_name_fa: str = ""
     country_name_en: str = ""
     role: Literal["main", "exit", "iran-relay"] = "exit"
@@ -167,15 +393,29 @@ class SettingsUpdateIn(BaseModel):
 
 @app.get("/api/health")
 def health():
+    host = os.environ.get("HOST", "").strip()
+    geo = lookup_geoip(host) if host else {}
+    settings = get_settings_map()
     return {
         "status": "ok",
         "panel": "Farzad",
         "version": "1.0.0",
-        "host": os.environ.get("HOST", ""),
+        "host": host,
         "panel_port": int(os.environ.get("PANEL_PORT", "8080")),
         "udp_port": int(os.environ.get("UDP_PORT", "1194")),
         "tcp_port": int(os.environ.get("TCP_PORT", "8443")),
+        "ovpn_ready": has_server_pki(settings.get("tls_mode", "tls-crypt")),
+        "country_code": geo.get("country_code", ""),
+        "country_name_en": geo.get("country_name_en", ""),
+        "country_name_fa": geo.get("country_name_fa", ""),
+        "city": geo.get("city", ""),
+        "isp": geo.get("isp", ""),
     }
+
+
+@app.get("/api/geoip")
+def geoip_lookup(ip: str, _: str = Depends(get_current_admin)):
+    return lookup_geoip(ip)
 
 
 @app.post("/api/auth/login")
@@ -268,9 +508,10 @@ def update_settings(payload: SettingsUpdateIn, _: str = Depends(get_current_admi
 
 @app.get("/api/clients")
 def list_clients(_: str = Depends(get_current_admin)):
+    live = _parse_openvpn_status_logs()
     with get_conn() as conn:
         rows = conn.execute("SELECT * FROM clients ORDER BY id DESC").fetchall()
-    return [_client_row_to_dict(r) for r in rows]
+    return [_client_row_to_dict(r, live) for r in rows]
 
 
 @app.post("/api/clients")
@@ -282,6 +523,10 @@ def create_client(payload: ClientCreateIn, _: str = Depends(get_current_admin)):
     dl_pin = (payload.download_password or "").strip() or f"{secrets.randbelow(900000) + 100000}"
     sub_token = (payload.sub_token or "").strip() or secrets.token_hex(8)
     uid = (payload.uid or "").strip() or f"cli-{secrets.token_hex(6)}"
+
+    cert_ok, cert_err = issue_client_cert(slug)
+    if not cert_ok:
+        raise HTTPException(status_code=500, detail=f"OpenVPN certificate failed: {cert_err}")
 
     expires_at = None
     if payload.duration_value > 0:
@@ -334,8 +579,16 @@ def create_client(payload: ClientCreateIn, _: str = Depends(get_current_admin)):
             ),
         )
         row = conn.execute("SELECT * FROM clients WHERE uid = ?", (uid,)).fetchone()
-    issue_client_cert(slug)
     return {"ok": True, "client": _client_row_to_dict(row)}
+
+
+@app.get("/api/clients/{uid}/ovpn")
+def download_client_ovpn(uid: str, _: str = Depends(get_current_admin)):
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM clients WHERE uid = ?", (uid,)).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return _build_ovpn_response(dict(row), get_settings_map())
 
 
 @app.post("/api/clients/{uid}/renew")
@@ -436,14 +689,23 @@ def delete_plan(plan_id: str, _: str = Depends(get_current_admin)):
 
 @app.get("/api/nodes")
 def list_nodes(_: str = Depends(get_current_admin)):
+    ensure_main_server_node()
     with get_conn() as conn:
-        return [dict(r) for r in conn.execute("SELECT * FROM nodes").fetchall()]
+        return [dict(r) for r in conn.execute("SELECT * FROM nodes ORDER BY CASE WHEN role='main' THEN 0 ELSE 1 END, name ASC").fetchall()]
 
 
 @app.post("/api/nodes")
 def create_node(payload: NodeCreateIn, _: str = Depends(get_current_admin)):
     nid = payload.id or f"node-{secrets.token_hex(5)}"
     tok = payload.token or f"fzd_{secrets.token_hex(12)}"
+    code = (payload.country_code or "").upper()
+    name_fa = payload.country_name_fa
+    name_en = payload.country_name_en
+    if not code and payload.primary_ip:
+        geo = lookup_geoip(payload.primary_ip)
+        code = geo.get("country_code", "")
+        name_fa = name_fa or geo.get("country_name_fa", "")
+        name_en = name_en or geo.get("country_name_en", "")
     with get_conn() as conn:
         conn.execute(
             """
@@ -455,9 +717,9 @@ def create_node(payload: NodeCreateIn, _: str = Depends(get_current_admin)):
             (
                 nid,
                 payload.name,
-                payload.country_code,
-                payload.country_name_fa,
-                payload.country_name_en,
+                code,
+                name_fa,
+                name_en,
                 payload.role,
                 payload.primary_ip,
                 payload.extra_ips,
@@ -469,7 +731,18 @@ def create_node(payload: NodeCreateIn, _: str = Depends(get_current_admin)):
                 utcnow(),
             ),
         )
-    return {"ok": True, "id": nid, "token": tok}
+    return {"ok": True, "id": nid, "token": tok, "country_code": code, "country_name_fa": name_fa, "country_name_en": name_en}
+
+
+@app.post("/api/nodes/{node_id}/toggle")
+def toggle_node_status(node_id: str, _: str = Depends(get_current_admin)):
+    with get_conn() as conn:
+        row = conn.execute("SELECT status FROM nodes WHERE id = ?", (node_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Node not found")
+        next_status = "offline" if row["status"] == "active" else "active"
+        conn.execute("UPDATE nodes SET status = ? WHERE id = ?", (next_status, node_id))
+    return {"ok": True, "status": next_status}
 
 
 @app.delete("/api/nodes/{node_id}")
@@ -510,37 +783,56 @@ def export_backup(_: str = Depends(get_current_admin)):
     )
 
 
+@app.get("/api/sub/{token}")
+def get_public_sub(token: str):
+    live = _parse_openvpn_status_logs()
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM clients WHERE sub_token = ?", (token,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Invalid subscription link")
+        client = _client_row_to_dict(row, live)
+        node = None
+        if client.get("node_id"):
+            nrow = conn.execute("SELECT country_code, primary_ip FROM nodes WHERE id = ?", (client["node_id"],)).fetchone()
+            if nrow:
+                node = dict(nrow)
+    settings = get_settings_map()
+    host = (client.get("endpoint_override") or "").strip() or (node["primary_ip"] if node else "") or settings.get("server_ip", "")
+    geo = lookup_geoip(settings.get("server_ip", "")) if settings.get("server_ip") else {}
+    country_code = (node["country_code"] if node else "") or geo.get("country_code", "")
+    proto = client["protocol"]
+    port = int(settings.get("tcp_port", 8443) if proto == "tcp" else settings.get("udp_port", 1194))
+    return {
+        "uid": client["uid"],
+        "name": client["name"],
+        "display_name": client.get("display_name"),
+        "protocol": proto,
+        "port": port,
+        "endpoint": host,
+        "country_code": country_code,
+        "status": client["status"],
+        "online": bool(client.get("online")),
+        "created_at": client["created_at"],
+        "expires_at": client["expires_at"],
+        "download_gb": float(client.get("download_gb") or 0),
+        "upload_gb": float(client.get("upload_gb") or 0),
+        "today_gb": float(client.get("today_gb") or 0),
+        "total_limit_gb": float(client.get("total_limit_gb") or 0),
+        "speed_limit_mbps": float(client.get("speed_limit_mbps") or 0),
+        "vpn_username": client.get("vpn_username") or client["name"],
+        "vpn_password": client.get("vpn_password_plain") or "",
+        "sub_token": client["sub_token"],
+        "panel_port": int(settings.get("panel_port", 8080)),
+    }
+
+
 @app.get("/sub/{token}/download")
-def sub_download(token: str, password: str):
+def sub_download(token: str):
     with get_conn() as conn:
         row = conn.execute("SELECT * FROM clients WHERE sub_token = ?", (token,)).fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Invalid link")
-    if password.strip() != row["download_password"]:
-        raise HTTPException(status_code=403, detail="Invalid download password")
-    client = dict(row)
-    settings = get_settings_map()
-    if client["protocol"] == "both":
-        buf = io.BytesIO()
-        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr(f"{client['name']}-udp.ovpn", build_ovpn(client, "udp", settings))
-            zf.writestr(f"{client['name']}-tcp.ovpn", build_ovpn(client, "tcp", settings))
-            zf.writestr(
-                "README.txt",
-                f"User: {client['vpn_username']}\nPass: {client['vpn_password_plain']}\nChannel: @last_circle_king\n",
-            )
-        buf.seek(0)
-        return StreamingResponse(
-            buf,
-            media_type="application/zip",
-            headers={"Content-Disposition": f'attachment; filename="{client["name"]}-farzad.zip"'},
-        )
-    ovpn = build_ovpn(client, client["protocol"], settings)
-    return Response(
-        content=ovpn,
-        media_type="application/x-openvpn-profile",
-        headers={"Content-Disposition": f'attachment; filename="{client["name"]}-{client["protocol"]}.ovpn"'},
-    )
+    return _build_ovpn_response(dict(row), get_settings_map())
 
 
 # Serve built React web panel on the exact same HTTPS port (no separate portal port required!)

@@ -27,11 +27,13 @@ import {
 import { randomToken } from '../lib/crypto';
 import { copyToClipboard } from '../lib/download';
 import { CodeBlock } from './CodeBlock';
+import { apiLookupGeoIp } from '../lib/api';
 
 interface NodesViewProps {
   nodes: FarzadNode[];
   clients: FarzadClient[];
   settings: PanelSettings;
+  serverMode?: boolean;
   lang: Lang;
   onAddNode: (node: FarzadNode) => void;
   onDeleteNode: (id: string) => void;
@@ -42,6 +44,7 @@ export function NodesView({
   nodes,
   clients,
   settings,
+  serverMode = false,
   lang,
   onAddNode,
   onDeleteNode,
@@ -51,7 +54,9 @@ export function NodesView({
   const [primaryIp, setPrimaryIp] = useState('');
   const [extraIpsRaw, setExtraIpsRaw] = useState('');
   const [domain, setDomain] = useState('');
-  const [countryCode, setCountryCode] = useState('DE');
+  const [countryCode, setCountryCode] = useState('');
+  const [detectedCountryFa, setDetectedCountryFa] = useState('');
+  const [detectedCountryEn, setDetectedCountryEn] = useState('');
   const [role, setRole] = useState<NodeRole>('exit');
   const [connectedExitId, setConnectedExitId] = useState(
     nodes.find((n) => n.role !== 'iran-relay')?.id || '',
@@ -66,16 +71,34 @@ export function NodesView({
 
   const handleIpChange = (val: string) => {
     setPrimaryIp(val);
-    if (/^\d{1,3}\.\d{1,3}\./.test(val.trim())) {
-      const guessed = guessCountryFromIp(val);
-      setCountryCode(guessed.code);
+    const trimmed = val.trim();
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(trimmed)) {
+      if (serverMode) {
+        apiLookupGeoIp(trimmed)
+          .then((geo) => {
+            if (geo.country_code) {
+              setCountryCode(geo.country_code);
+              setDetectedCountryFa(geo.country_name_fa || geo.country_code);
+              setDetectedCountryEn(geo.country_name_en || geo.country_code);
+            }
+          })
+          .catch(() => {});
+      } else {
+        const guessed = guessCountryFromIp(trimmed);
+        setCountryCode(guessed.code);
+        setDetectedCountryFa(guessed.fa);
+        setDetectedCountryEn(guessed.en);
+      }
     }
   };
 
   const handleCreate = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !primaryIp.trim()) return;
-    const preset = COUNTRY_PRESETS.find((p) => p.code === countryCode) || COUNTRY_PRESETS[0];
+    const preset = COUNTRY_PRESETS.find((p) => p.code === countryCode);
+    const finalCode = preset?.code || countryCode || '';
+    const finalFa = preset?.fa || detectedCountryFa || finalCode || 'نامشخص';
+    const finalEn = preset?.en || detectedCountryEn || finalCode || 'Unknown';
     const extraIps = extraIpsRaw
       .split(/[\s,]+/)
       .map((s) => s.trim())
@@ -84,9 +107,9 @@ export function NodesView({
     const newNode: FarzadNode = {
       id: `node-${Date.now()}`,
       name: name.trim(),
-      countryCode: preset.code,
-      countryNameFa: preset.fa,
-      countryNameEn: preset.en,
+      countryCode: finalCode,
+      countryNameFa: finalFa,
+      countryNameEn: finalEn,
       role,
       primaryIp: primaryIp.trim(),
       extraIps,
@@ -103,18 +126,36 @@ export function NodesView({
     setPrimaryIp('');
     setExtraIpsRaw('');
     setDomain('');
+    setCountryCode('');
+    setDetectedCountryFa('');
+    setDetectedCountryEn('');
   };
 
-  const handleTest = (node: FarzadNode) => {
-    setTestingId(node.id);
-    window.setTimeout(() => {
-      const ms = node.role === 'iran-relay' ? 42 : node.countryCode === 'NL' ? 68 : 54;
+  const handleTest = async (node: FarzadNode) => {
+    if (!serverMode) {
       setTestResults((prev) => ({
         ...prev,
-        [node.id]: lang === 'fa' ? `متصل (${ms} ms)` : `Reachable (${ms} ms)`,
+        [node.id]: lang === 'fa' ? 'تست واقعی فقط روی VPS فعال است' : 'Live check runs on VPS only',
       }));
+      return;
+    }
+    setTestingId(node.id);
+    try {
+      const geo = await apiLookupGeoIp(node.primaryIp);
+      const label = geo.country_code
+        ? `${countryFlag(geo.country_code)} ${lang === 'fa' ? geo.country_name_fa : geo.country_name_en}${geo.city ? ` · ${geo.city}` : ''}${geo.isp ? ` (${geo.isp})` : ''}`
+        : lang === 'fa'
+          ? 'کشور شناسایی نشد'
+          : 'Country not detected';
+      setTestResults((prev) => ({ ...prev, [node.id]: label }));
+    } catch {
+      setTestResults((prev) => ({
+        ...prev,
+        [node.id]: lang === 'fa' ? 'خطا در استعلام IP' : 'GeoIP lookup failed',
+      }));
+    } finally {
       setTestingId(null);
-    }, 450);
+    }
   };
 
   const handleCopy = async (key: string, text: string) => {
@@ -199,6 +240,11 @@ export function NodesView({
                   </td>
                   <td className="py-3.5 px-4 text-xs font-mono text-slate-700 dark:text-[#E8EEF9]" dir="ltr">
                     <div>{node.primaryIp || (lang === 'fa' ? 'IP تنظیم نشده' : 'Not set')}</div>
+                    {node.role === 'main' && (settings.city || settings.isp) && (
+                      <div className="text-[11px] text-slate-500 dark:text-[#9FB0CC]">
+                        {[settings.city, settings.isp].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
                     {node.extraIps.length > 0 && (
                       <div className="text-slate-500 dark:text-[#9FB0CC]">
                         +{node.extraIps.join(', ')}
@@ -346,6 +392,9 @@ export function NodesView({
               onChange={(e) => setCountryCode(e.target.value)}
               className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
             >
+              <option value="">
+                {lang === 'fa' ? '🌐 تشخیص خودکار از روی IP' : '🌐 Auto-detect from IP'}
+              </option>
               {COUNTRY_PRESETS.map((c) => (
                 <option key={c.code} value={c.code}>
                   {countryFlag(c.code)} {lang === 'fa' ? c.fa : c.en} ({c.code})

@@ -1,11 +1,11 @@
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowRight,
   Check,
   Copy,
   Download,
-  Lock,
   Moon,
+  RefreshCw,
   ShieldAlert,
   Smartphone,
   Sun,
@@ -29,12 +29,16 @@ import {
   resolvePortalBaseUrl,
 } from '../lib/farzadGenerators';
 import { SignatureFooter } from './SignatureFooter';
+import { apiDownloadSubOvpn } from '../lib/api';
 
 interface SubPortalViewProps {
   client: FarzadClient;
   settings: PanelSettings;
   nodes: FarzadNode[];
   sharedCerts: SharedCertificates;
+  serverMode?: boolean;
+  isDirectSubRoute?: boolean;
+  onRefresh?: () => Promise<void> | void;
   lang: Lang;
   theme: ThemeMode;
   onToggleLang: () => void;
@@ -122,17 +126,19 @@ export function SubPortalView({
   settings,
   nodes,
   sharedCerts,
+  serverMode = false,
+  isDirectSubRoute = false,
+  onRefresh,
   lang,
   theme,
   onToggleLang,
   onToggleTheme,
   onBack,
 }: SubPortalViewProps) {
-  const [passwordInput, setPasswordInput] = useState('');
-  const [unlocked, setUnlocked] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [attempts, setAttempts] = useState(0);
-  const [lockedUntil, setLockedUntil] = useState(0);
   const [osTab, setOsTab] = useState<OsTab>('android');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -149,56 +155,101 @@ export function SubPortalView({
   const port = resolveClientPort(client, settings, client.protocol === 'tcp' ? 'tcp' : 'udp');
   const rem = getRemainingInfo(client.expiresAt);
   const usedGb = client.downloadGb + client.uploadGb;
+  const usagePct =
+    client.totalLimitGb > 0
+      ? Math.min(100, Math.round((usedGb / client.totalLimitGb) * 100))
+      : 0;
   const subUrl = `${resolvePortalBaseUrl(settings)}/${client.subToken}`;
+  const isRevoked = client.status === 'revoked';
 
-  const handleUnlockAndDownload = async (e: FormEvent) => {
-    e.preventDefault();
+  const statusLabel = isRevoked
+    ? lang === 'fa'
+      ? 'تعلیق شده'
+      : 'Suspended'
+    : rem.expired
+      ? lang === 'fa'
+        ? 'منقضی شده'
+        : 'Expired'
+      : client.online
+        ? lang === 'fa'
+          ? 'آنلاین'
+          : 'Online'
+        : lang === 'fa'
+          ? 'فعال'
+          : 'Active';
+
+  const statusColor =
+    isRevoked || rem.expired
+      ? 'text-red-600 dark:text-red-400'
+      : client.online
+        ? 'text-emerald-600 dark:text-emerald-400'
+        : 'text-teal-700 dark:text-[#3DD6C3]';
+
+  const handleDirectDownload = async () => {
     setError('');
-    const now = Date.now();
-    if (lockedUntil > now) {
-      setError(
-        lang === 'fa'
-          ? `تلاش زیاد؛ ${Math.ceil((lockedUntil - now) / 1000)} ثانیه صبر کنید.`
-          : `Too many tries. Wait ${Math.ceil((lockedUntil - now) / 1000)}s.`,
-      );
-      return;
-    }
-
-    if (passwordInput.trim() !== client.downloadPassword) {
-      const next = attempts + 1;
-      setAttempts(next);
-      if (next >= 5) {
-        setLockedUntil(Date.now() + 30_000);
-        setAttempts(0);
-        setError(
-          lang === 'fa'
-            ? '۵ تلاش ناموفق؛ دانلود به مدت ۳۰ ثانیه قفل شد.'
-            : 'Locked for 30s after 5 wrong passwords.',
-        );
+    setDownloading(true);
+    try {
+      if (serverMode) {
+        const fallbackName =
+          client.protocol === 'both'
+            ? `${client.name}-farzad.zip`
+            : `${client.name}-${client.protocol}.ovpn`;
+        await apiDownloadSubOvpn(client.subToken, fallbackName);
       } else {
-        setError(lang === 'fa' ? 'رمز دانلود اشتباه است.' : 'Wrong download password.');
+        await downloadClientOvpnOrZip(settings, client, nodes, sharedCerts);
       }
-      return;
+      setDownloaded(true);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : lang === 'fa'
+            ? 'خطا در دریافت فایل از سرور.'
+            : 'Failed to download file from server.',
+      );
+    } finally {
+      setDownloading(false);
     }
+  };
 
-    setUnlocked(true);
-    setAttempts(0);
-    await downloadClientOvpnOrZip(settings, client, nodes, sharedCerts);
+  const handleRefreshClick = async () => {
+    if (!onRefresh) return;
+    setRefreshing(true);
+    try {
+      await onRefresh();
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F7FB] dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9]">
       <header className="w-full max-w-3xl mx-auto flex items-center justify-between gap-3 px-4 py-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-medium text-slate-700 dark:text-[#E8EEF9] hover:border-teal-500/60 dark:hover:border-[#3DD6C3]/60 cursor-pointer"
-        >
-          <ArrowRight className={`w-3.5 h-3.5 ${lang === 'en' ? 'rotate-180' : ''}`} />
-          {lang === 'fa' ? 'بازگشت به پنل' : 'Back to panel'}
-        </button>
+        {!isDirectSubRoute ? (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-medium text-slate-700 dark:text-[#E8EEF9] hover:border-teal-500/60 dark:hover:border-[#3DD6C3]/60 cursor-pointer"
+          >
+            <ArrowRight className={`w-3.5 h-3.5 ${lang === 'en' ? 'rotate-180' : ''}`} />
+            {lang === 'fa' ? 'بازگشت به پنل' : 'Back to panel'}
+          </button>
+        ) : (
+          <span className="text-sm font-bold text-teal-600 dark:text-[#3DD6C3]">Farzad</span>
+        )}
 
         <div className="flex items-center gap-2">
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={handleRefreshClick}
+              disabled={refreshing}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-medium text-slate-700 dark:text-[#E8EEF9] cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              {lang === 'fa' ? 'به‌روزرسانی' : 'Refresh'}
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleLang}
@@ -217,14 +268,25 @@ export function SubPortalView({
       </header>
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 pb-10 space-y-5">
-        <div className="text-center py-2">
-          <div className="text-2xl font-bold text-teal-600 dark:text-[#3DD6C3]">Farzad</div>
-          <h1 className="mt-1 text-lg font-semibold text-slate-900 dark:text-[#E8EEF9]">
-            {lang === 'fa' ? 'پورتال اشتراک کاربر' : 'User Subscription Portal'}
-          </h1>
-          <p className="mt-1 text-xs font-mono text-slate-500 dark:text-[#9FB0CC]" dir="ltr">
-            {client.name} · {countryFlag(node?.countryCode || 'DE')} {endpoint}:{port}
+        <div className="text-center py-2 space-y-1">
+          <div className="text-2xl font-bold text-teal-600 dark:text-[#3DD6C3]">
+            {client.displayName || client.name}
+          </div>
+          <p className="text-xs font-mono text-slate-500 dark:text-[#9FB0CC]" dir="ltr">
+            {countryFlag(node?.countryCode || settings.countryCode || '')} {endpoint}:{port}
           </p>
+          <div className={`inline-flex items-center gap-1.5 text-xs font-semibold ${statusColor}`}>
+            <span
+              className={`w-2 h-2 rounded-full ${
+                isRevoked || rem.expired
+                  ? 'bg-red-500'
+                  : client.online
+                    ? 'bg-emerald-500'
+                    : 'bg-teal-500'
+              }`}
+            />
+            {statusLabel}
+          </div>
         </div>
 
         {/* Summary cards */}
@@ -253,7 +315,7 @@ export function SubPortalView({
               {lang === 'fa' ? 'حجم مصرف‌شده' : 'Used Traffic'}
             </div>
             <div className="mt-1.5 text-sm font-semibold font-mono tabular-nums" dir="ltr">
-              {usedGb.toFixed(1)} / {client.totalLimitGb > 0 ? `${client.totalLimitGb} GB` : '∞'}
+              {usedGb.toFixed(2)} / {client.totalLimitGb > 0 ? `${client.totalLimitGb} GB` : '∞'}
             </div>
           </div>
 
@@ -276,87 +338,106 @@ export function SubPortalView({
           </div>
         </div>
 
-        {/* Download Gate */}
-        <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 flex flex-col sm:flex-row gap-6 items-center">
-          <div className="flex-1 w-full">
-            <div className="flex items-center gap-2 mb-2">
-              <Lock className="w-4 h-4 text-teal-600 dark:text-[#3DD6C3]" />
-              <h2 className="text-base font-semibold">
-                {lang === 'fa' ? 'دریافت فایل کانفیگ' : 'Download Config File'}
-              </h2>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-[#9FB0CC] mb-4">
+        {/* Traffic Breakdown & Bar */}
+        <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-[#9FB0CC]">
+            <span>
               {lang === 'fa'
-                ? 'برای جلوگیری از دانلود بدون اجازه، رمز دانلود ۶ رقمی خود را وارد کنید.'
-                : 'Enter your 6-digit download password to fetch your OpenVPN profile.'}
-            </p>
+                ? `دانلود: ${client.downloadGb.toFixed(2)} GB · آپلود: ${client.uploadGb.toFixed(2)} GB`
+                : `Down: ${client.downloadGb.toFixed(2)} GB · Up: ${client.uploadGb.toFixed(2)} GB`}
+            </span>
+            <span className="font-mono tabular-nums" dir="ltr">
+              {client.totalLimitGb > 0 ? `${usagePct}%` : lang === 'fa' ? 'نامحدود' : 'Unlimited'}
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-[#0B1220] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all ${
+                usagePct >= 90 ? 'bg-red-500' : usagePct >= 75 ? 'bg-[#F5B84B]' : 'bg-teal-600 dark:bg-[#3DD6C3]'
+              }`}
+              style={{ width: `${client.totalLimitGb > 0 ? Math.max(2, usagePct) : 100}%` }}
+            />
+          </div>
+        </section>
 
-            <form onSubmit={handleUnlockAndDownload} className="flex flex-col sm:flex-row gap-2.5">
-              <input
-                type="password"
-                dir="ltr"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder={lang === 'fa' ? 'رمز دانلود...' : 'Download password...'}
-                className="flex-1 h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
-              />
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] font-semibold text-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                {client.protocol === 'both'
+        {/* Direct Download (No Password Prompt) */}
+        <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 flex flex-col sm:flex-row gap-6 items-center">
+          <div className="flex-1 w-full space-y-3.5">
+            <div>
+              <h2 className="text-base font-semibold">
+                {lang === 'fa' ? 'دریافت مستقیم فایل کانفیگ' : 'Download Config File'}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500 dark:text-[#9FB0CC]">
+                {lang === 'fa'
+                  ? 'بدون نیاز به رمز دانلود؛ مستقیم فایل OpenVPN خود را دریافت و داخل برنامه ایمپورت کنید.'
+                  : 'Download your signed OpenVPN profile directly without a download password.'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={downloading || isRevoked}
+              onClick={handleDirectDownload}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] disabled:opacity-60 text-[#072320] font-semibold text-sm transition-colors cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              {downloading
+                ? lang === 'fa'
+                  ? 'در حال آماده‌سازی...'
+                  : 'Preparing...'
+                : client.protocol === 'both'
                   ? lang === 'fa'
-                    ? 'دانلود ZIP'
-                    : 'Download ZIP'
+                    ? 'دانلود ZIP (UDP + TCP)'
+                    : 'Download ZIP (UDP + TCP)'
                   : lang === 'fa'
-                    ? 'دانلود .ovpn'
+                    ? 'دانلود فایل .ovpn'
                     : 'Download .ovpn'}
-              </button>
-            </form>
+            </button>
 
             {error && (
-              <div className="mt-3 flex items-center gap-2 text-xs text-red-600 dark:text-red-400">
+              <div className="flex items-center gap-2 text-xs text-red-600 dark:text-red-400">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
-            {unlocked && !error && (
-              <div className="mt-4 space-y-2.5 animate-page-in">
-                <p className="text-xs text-teal-700 dark:text-[#3DD6C3]">
-                  {lang === 'fa' ? 'فایل کانفیگ آماده و دانلود شد.' : 'Configuration downloaded.'}
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            {downloaded && !error && (
+              <p className="text-xs text-teal-700 dark:text-[#3DD6C3]">
+                {lang === 'fa' ? 'فایل کانفیگ دانلود شد.' : 'Configuration downloaded.'}
+              </p>
+            )}
+
+            {/* OpenVPN App Credentials (reference only for OpenVPN app) */}
+            {(client.vpnUsername || client.vpnPassword) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1220] border border-slate-200 dark:border-[#233149]">
+                  <span className="truncate font-mono" dir="ltr">
+                    <span className="text-slate-500 dark:text-[#9FB0CC] me-1">User:</span>
+                    {client.vpnUsername || client.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy('u', client.vpnUsername || client.name)}
+                    className="p-1 text-slate-500 hover:text-teal-600 dark:hover:text-[#3DD6C3] cursor-pointer"
+                  >
+                    {copiedKey === 'u' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+                {client.vpnPassword && (
                   <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1220] border border-slate-200 dark:border-[#233149]">
-                    <span className="truncate font-mono" dir="ltr">
-                      <span className="text-slate-500 dark:text-[#9FB0CC] me-1">User:</span>
-                      {client.vpnUsername || client.name}
+                    <span className="truncate font-mono text-teal-700 dark:text-[#3DD6C3]" dir="ltr">
+                      <span className="text-slate-500 dark:text-[#9FB0CC] me-1">Pass:</span>
+                      {client.vpnPassword}
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleCopy('u', client.vpnUsername || client.name)}
+                      onClick={() => handleCopy('p', client.vpnPassword || '')}
                       className="p-1 text-slate-500 hover:text-teal-600 dark:hover:text-[#3DD6C3] cursor-pointer"
                     >
-                      {copiedKey === 'u' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedKey === 'p' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
-                  {client.vpnPassword && (
-                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1220] border border-slate-200 dark:border-[#233149]">
-                      <span className="truncate font-mono text-teal-700 dark:text-[#3DD6C3]" dir="ltr">
-                        <span className="text-slate-500 dark:text-[#9FB0CC] me-1">Pass:</span>
-                        {client.vpnPassword}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy('p', client.vpnPassword || '')}
-                        className="p-1 text-slate-500 hover:text-teal-600 dark:hover:text-[#3DD6C3] cursor-pointer"
-                      >
-                        {copiedKey === 'p' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
             )}
           </div>

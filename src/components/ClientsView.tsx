@@ -35,6 +35,7 @@ import {
   resolvePortalBaseUrl,
 } from '../lib/farzadGenerators';
 import { copyToClipboard } from '../lib/download';
+import { apiDownloadClientOvpn } from '../lib/api';
 
 export interface RenewPayload {
   mode: 'add' | 'sub' | 'unlimited';
@@ -48,6 +49,8 @@ interface ClientsViewProps {
   nodes: FarzadNode[];
   settings: PanelSettings;
   sharedCerts: SharedCertificates;
+  serverMode?: boolean;
+  onNotify?: (msg: string) => void;
   lang: Lang;
   onCreateNew: () => void;
   onEdit: (client: FarzadClient) => void;
@@ -66,6 +69,8 @@ export function ClientsView({
   nodes,
   settings,
   sharedCerts,
+  serverMode = false,
+  onNotify,
   lang,
   onCreateNew,
   onEdit,
@@ -115,6 +120,26 @@ export function ClientsView({
       setCopiedKey(key);
       window.setTimeout(() => setCopiedKey(null), 1500);
     }
+  };
+
+  const handleDownloadFile = async (client: FarzadClient) => {
+    const fallbackName =
+      client.protocol === 'both'
+        ? `${client.name}-farzad.zip`
+        : `${client.name}-${client.protocol}.ovpn`;
+    if (serverMode) {
+      try {
+        await apiDownloadClientOvpn(client.uid, fallbackName);
+        onNotify?.(lang === 'fa' ? 'فایل واقعی OpenVPN دانلود شد.' : 'OpenVPN profile downloaded.');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Download failed';
+        onNotify?.(
+          lang === 'fa' ? `خطا در ساخت/دانلود فایل: ${msg}` : `Failed to download: ${msg}`,
+        );
+      }
+      return;
+    }
+    await downloadClientOvpnOrZip(settings, client, nodes, sharedCerts);
   };
 
   const handleImportSubmit = () => {
@@ -235,7 +260,7 @@ export function ClientsView({
                       {client.protocol} · {port}
                     </span>
                     <span className="text-[11px] text-slate-600 dark:text-[#9FB0CC] inline-flex items-center gap-1" dir="ltr">
-                      {countryFlag(node?.countryCode || 'DE')}
+                      {countryFlag(node?.countryCode || settings.countryCode || '')}
                       <span className="font-mono">{endpoint}</span>
                     </span>
                     <span className="text-[11px] font-mono text-slate-500 dark:text-[#9FB0CC]" dir="ltr">
@@ -358,75 +383,45 @@ export function ClientsView({
                 </div>
               </div>
 
-              {/* Download password & Sub link strip */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 text-xs">
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1220] border border-slate-200/80 dark:border-[#233149]/80">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-slate-500 dark:text-[#9FB0CC] shrink-0">
-                      {lang === 'fa' ? 'رمز دانلود:' : 'Pass:'}
-                    </span>
-                    <span className="font-mono font-semibold text-slate-900 dark:text-[#E8EEF9] tabular-nums" dir="ltr">
-                      {client.downloadPassword}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(`pw-${client.uid}`, client.downloadPassword)}
-                      className="p-1.5 rounded-md hover:bg-slate-200/70 dark:hover:bg-[#17233B] text-slate-600 dark:text-[#9FB0CC] cursor-pointer"
-                      title={lang === 'fa' ? 'کپی رمز' : 'Copy password'}
-                    >
-                      {copiedKey === `pw-${client.uid}` ? (
-                        <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[#3DD6C3]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onRegenPassword(client.uid)}
-                      className="p-1.5 rounded-md hover:bg-slate-200/70 dark:hover:bg-[#17233B] text-slate-600 dark:text-[#9FB0CC] cursor-pointer"
-                      title={lang === 'fa' ? 'ساخت رمز جدید' : 'Regenerate password'}
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1220] border border-slate-200/80 dark:border-[#233149]/80">
-                  <span className="font-mono text-[11px] text-slate-600 dark:text-[#9FB0CC] truncate" dir="ltr">
+              {/* Direct Subscription link (no download password required) */}
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1220] border border-slate-200/80 dark:border-[#233149]/80 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-slate-500 dark:text-[#9FB0CC] shrink-0">
+                    {lang === 'fa' ? 'لینک ساب:' : 'Sub Link:'}
+                  </span>
+                  <span className="font-mono text-[11px] text-slate-700 dark:text-[#E8EEF9] truncate" dir="ltr">
                     {subUrl}
                   </span>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(`sub-${client.uid}`, subUrl)}
-                      className="p-1.5 rounded-md hover:bg-slate-200/70 dark:hover:bg-[#17233B] text-slate-600 dark:text-[#9FB0CC] cursor-pointer"
-                      title={lang === 'fa' ? 'کپی لینک' : 'Copy link'}
-                    >
-                      {copiedKey === `sub-${client.uid}` ? (
-                        <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[#3DD6C3]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenPortal(client)}
-                      className="p-1.5 rounded-md hover:bg-slate-200/70 dark:hover:bg-[#17233B] text-teal-600 dark:text-[#3DD6C3] cursor-pointer"
-                      title={lang === 'fa' ? 'باز کردن پورتال کاربر' : 'Open user portal'}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onRegenSubToken(client.uid)}
-                      className="p-1.5 rounded-md hover:bg-slate-200/70 dark:hover:bg-[#17233B] text-slate-600 dark:text-[#9FB0CC] cursor-pointer"
-                      title={lang === 'fa' ? 'تغییر توکن لینک' : 'Regenerate link'}
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(`sub-${client.uid}`, subUrl)}
+                    className="p-1.5 rounded-md hover:bg-slate-200/70 dark:hover:bg-[#17233B] text-slate-600 dark:text-[#9FB0CC] cursor-pointer"
+                    title={lang === 'fa' ? 'کپی لینک' : 'Copy link'}
+                  >
+                    {copiedKey === `sub-${client.uid}` ? (
+                      <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[#3DD6C3]" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenPortal(client)}
+                    className="p-1.5 rounded-md hover:bg-slate-200/70 dark:hover:bg-[#17233B] text-teal-600 dark:text-[#3DD6C3] cursor-pointer"
+                    title={lang === 'fa' ? 'باز کردن پورتال کاربر' : 'Open user portal'}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRegenSubToken(client.uid)}
+                    className="p-1.5 rounded-md hover:bg-slate-200/70 dark:hover:bg-[#17233B] text-slate-600 dark:text-[#9FB0CC] cursor-pointer"
+                    title={lang === 'fa' ? 'تغییر توکن لینک' : 'Regenerate link'}
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
 
@@ -446,7 +441,7 @@ export function ClientsView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => downloadClientOvpnOrZip(settings, client, nodes, sharedCerts)}
+                    onClick={() => handleDownloadFile(client)}
                     className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-200 dark:border-[#233149] bg-slate-50 dark:bg-[#0E1626] text-xs font-semibold text-slate-800 dark:text-[#E8EEF9] hover:border-teal-500/60 dark:hover:border-[#3DD6C3]/60 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
