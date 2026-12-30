@@ -56,7 +56,7 @@ case "$CMD" in
         [[ -f "$TMP_REPO/farzad" ]] && cp -f "$TMP_REPO/farzad" /usr/local/bin/farzad && chmod +x /usr/local/bin/farzad
         [[ -f /opt/farzad/app/requirements.txt && -x /opt/farzad/venv/bin/pip ]] && /opt/farzad/venv/bin/pip install -r /opt/farzad/app/requirements.txt >/dev/null
         if [[ -f "$TMP_REPO/package.json" ]] && command -v npm &>/dev/null; then
-          (cd "$TMP_REPO" && npm install --no-audit --no-fund && npm run build)
+          (cd "$TMP_REPO" && npm install --legacy-peer-deps --no-audit --no-fund && npm run build)
           mkdir -p /opt/farzad/web
           rm -rf /opt/farzad/web/*
           cp -rf "$TMP_REPO/dist/." /opt/farzad/web/

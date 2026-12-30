@@ -89,7 +89,7 @@ chmod +x /usr/local/bin/farzad
 echo "Building Farzad Web UI (this takes ~20-40 seconds)..."
 (
   cd "$SRC_DIR"
-  npm install --no-audit --no-fund
+  npm install --legacy-peer-deps --no-audit --no-fund
   npm run build
 )
 rm -rf /opt/farzad/web/*
