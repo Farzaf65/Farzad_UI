@@ -1,0 +1,814 @@
+import { useEffect, useState } from 'react';
+import {
+  Activity,
+  Archive,
+  BarChart3,
+  ChevronDown,
+  Globe,
+  Heart,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Server,
+  Settings,
+  Shield,
+  Sun,
+  UserCog,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  ClientProtocol,
+  DurationUnit,
+  FarzadAdmin,
+  FarzadClient,
+  FarzadNode,
+  FarzadState,
+  NavKey,
+  PanelSettings,
+  ServicePlan,
+  SharedCertificates,
+} from './types/farzad';
+import {
+  loadFarzadState,
+  loadSessionUser,
+  saveFarzadState,
+  saveSessionUser,
+} from './lib/farzadStorage';
+import { getNextAvailablePort, sanitizeName } from './lib/farzadGenerators';
+import { randomPassword, randomPin, randomToken } from './lib/crypto';
+import { LoginView } from './components/LoginView';
+import { DashboardView } from './components/DashboardView';
+import { NetworkUsageView } from './components/NetworkUsageView';
+import { UserUsageView } from './components/UserUsageView';
+import { ClientsView, RenewPayload } from './components/ClientsView';
+import { ClientFormModal } from './components/ClientFormModal';
+import { SubPortalView } from './components/SubPortalView';
+import { NodesView } from './components/NodesView';
+import { BackupView } from './components/BackupView';
+import { AdvancedView } from './components/AdvancedView';
+import { DonateView } from './components/DonateView';
+import { SignatureFooter } from './components/SignatureFooter';
+
+function computeExpiresAt(value: number, unit: DurationUnit, baseMs?: number): string | null {
+  if (!value || value <= 0) return null;
+  const start = baseMs && baseMs > Date.now() ? baseMs : Date.now();
+  const mult =
+    unit === 'minutes' ? 60_000 : unit === 'hours' ? 3_600_000 : 86_400_000;
+  return new Date(start + value * mult).toISOString();
+}
+
+export default function App() {
+  const [state, setState] = useState<FarzadState | null>(null);
+  const [currentUser, setCurrentUser] = useState<string | null>(() => loadSessionUser());
+  const [activeNav, setActiveNav] = useState<NavKey>('dashboard');
+  const [advExpanded, setAdvExpanded] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [portalClientUid, setPortalClientUid] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState<FarzadClient | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 2400);
+  };
+
+  useEffect(() => {
+    let active = true;
+    loadFarzadState().then((loaded) => {
+      if (active) setState(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!state) return;
+    saveFarzadState(state);
+    document.documentElement.classList.toggle('dark', state.theme === 'dark');
+    document.documentElement.dir = state.lang === 'fa' ? 'rtl' : 'ltr';
+    document.documentElement.lang = state.lang;
+  }, [state]);
+
+  if (!state) {
+    return (
+      <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex items-center justify-center text-sm font-mono">
+        Farzad Panel...
+      </div>
+    );
+  }
+
+  const { lang, theme, settings, nodes, clients, plans, admins, sharedCerts } = state;
+
+  const updateState = (updater: (prev: FarzadState) => FarzadState) => {
+    setState((prev) => {
+      if (!prev) return prev;
+      return { ...updater(prev), updatedAt: new Date().toISOString() };
+    });
+  };
+
+  const toggleLang = () => updateState((p) => ({ ...p, lang: p.lang === 'fa' ? 'en' : 'fa' }));
+  const toggleTheme = () =>
+    updateState((p) => ({ ...p, theme: p.theme === 'dark' ? 'light' : 'dark' }));
+
+  const handleLoginSuccess = (username: string) => {
+    setCurrentUser(username);
+    saveSessionUser(username);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    saveSessionUser(null);
+    setPortalClientUid(null);
+    setActiveNav('dashboard');
+  };
+
+  // Sub-portal preview (no login required, password-gated download inside)
+  const portalClient = portalClientUid
+    ? clients.find((c) => c.uid === portalClientUid) || null
+    : null;
+  if (portalClient) {
+    return (
+      <SubPortalView
+        client={portalClient}
+        settings={settings}
+        nodes={nodes}
+        sharedCerts={sharedCerts}
+        lang={lang}
+        theme={theme}
+        onToggleLang={toggleLang}
+        onToggleTheme={toggleTheme}
+        onBack={() => setPortalClientUid(null)}
+      />
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <LoginView
+        admins={admins}
+        twoFactorEnabled={settings.twoFactorEnabled}
+        twoFactorSecret={settings.twoFactorSecret}
+        lang={lang}
+        theme={theme}
+        onToggleLang={toggleLang}
+        onToggleTheme={toggleTheme}
+        onLoginSuccess={handleLoginSuccess}
+      />
+    );
+  }
+
+  // Client CRUD handlers
+  const handleSaveClient = (data: {
+    name: string;
+    displayName?: string;
+    protocol: ClientProtocol;
+    nodeId: string;
+    endpointOverride: string;
+    port: number;
+    speedLimitMbps: number;
+    durationValue: number;
+    durationUnit: DurationUnit;
+    dailyLimitGb: number;
+    totalLimitGb: number;
+    vpnUsername: string;
+    vpnPassword: string;
+    primaryDns: string;
+    secondaryDns: string;
+    clientCert?: string;
+    clientKey?: string;
+    autoGeneratedCert?: boolean;
+  }) => {
+    if (editingClient) {
+      updateState((prev) => ({
+        ...prev,
+        clients: prev.clients.map((c) =>
+          c.uid === editingClient.uid
+            ? {
+                ...c,
+                ...data,
+                expiresAt: computeExpiresAt(data.durationValue, data.durationUnit),
+              }
+            : c,
+        ),
+      }));
+      showToast(lang === 'fa' ? 'تغییرات کاربر ذخیره شد.' : 'User updated.');
+    } else {
+      updateState((prev) => {
+        const nextId = Math.max(0, ...prev.clients.map((c) => c.id)) + 1;
+        const octet = Math.min(254, nextId + 1);
+        const newClient: FarzadClient = {
+          id: nextId,
+          uid: `cli-${Date.now()}`,
+          name: data.name,
+          displayName: data.displayName,
+          protocol: data.protocol,
+          port: data.port || getNextAvailablePort(prev.clients, prev.settings),
+          nodeId: data.nodeId,
+          endpointOverride: data.endpointOverride,
+          speedLimitMbps: data.speedLimitMbps,
+          dailyLimitGb: data.dailyLimitGb,
+          totalLimitGb: data.totalLimitGb,
+          durationValue: data.durationValue,
+          durationUnit: data.durationUnit,
+          createdAt: new Date().toISOString(),
+          expiresAt: computeExpiresAt(data.durationValue, data.durationUnit),
+          status: 'active',
+          online: false,
+          internalIp: `10.8.0.${octet}`,
+          lastSeen: new Date().toISOString(),
+          downloadGb: 0,
+          uploadGb: 0,
+          todayGb: 0,
+          instantSpeedMbps: 0,
+          downloadPassword: randomPin(6),
+          vpnUsername: data.vpnUsername,
+          vpnPassword: data.vpnPassword,
+          primaryDns: data.primaryDns,
+          secondaryDns: data.secondaryDns,
+          subToken: randomToken(16),
+          clientCert: data.clientCert,
+          clientKey: data.clientKey,
+          autoGeneratedCert: data.autoGeneratedCert,
+        };
+        return { ...prev, clients: [newClient, ...prev.clients] };
+      });
+      showToast(lang === 'fa' ? 'کاربر جدید با موفقیت ساخته شد.' : 'User created.');
+    }
+    setModalOpen(false);
+    setEditingClient(null);
+  };
+
+  const handleDeleteClient = (uid: string) => {
+    updateState((prev) => ({
+      ...prev,
+      clients: prev.clients.filter((c) => c.uid !== uid),
+    }));
+    showToast(lang === 'fa' ? 'کاربر حذف شد.' : 'User deleted.');
+  };
+
+  const handleToggleRevokeClient = (uid: string) => {
+    updateState((prev) => ({
+      ...prev,
+      clients: prev.clients.map((c) =>
+        c.uid === uid
+          ? { ...c, status: c.status === 'revoked' ? 'active' : 'revoked', online: false }
+          : c,
+      ),
+    }));
+    showToast(lang === 'fa' ? 'وضعیت دسترسی کاربر تغییر کرد.' : 'User status toggled.');
+  };
+
+  const handleAddPlan = (plan: ServicePlan) => {
+    updateState((prev) => ({ ...prev, plans: [...prev.plans, plan] }));
+    showToast(lang === 'fa' ? 'تعرفه ذخیره شد.' : 'Plan saved.');
+  };
+
+  const handleDeletePlan = (id: string) => {
+    updateState((prev) => ({ ...prev, plans: prev.plans.filter((p) => p.id !== id) }));
+  };
+
+  const handleQuickRenew = (uid: string, payload: RenewPayload) => {
+    updateState((prev) => ({
+      ...prev,
+      clients: prev.clients.map((c) => {
+        if (c.uid !== uid) return c;
+        if (payload.mode === 'unlimited') {
+          return {
+            ...c,
+            durationValue: 0,
+            totalLimitGb: 0,
+            expiresAt: null,
+            status: 'active',
+          };
+        }
+        const mult =
+          payload.timeUnit === 'minutes'
+            ? 60_000
+            : payload.timeUnit === 'hours'
+              ? 3_600_000
+              : 86_400_000;
+        const deltaMs = payload.timeAmount * mult * (payload.mode === 'sub' ? -1 : 1);
+        let nextExpiresAt = c.expiresAt;
+        if (payload.timeAmount > 0) {
+          const baseMs =
+            c.expiresAt && new Date(c.expiresAt).getTime() > Date.now()
+              ? new Date(c.expiresAt).getTime()
+              : Date.now();
+          nextExpiresAt = new Date(baseMs + deltaMs).toISOString();
+        }
+        let nextTotalGb = c.totalLimitGb;
+        if (payload.volumeGb > 0) {
+          const signed = payload.mode === 'sub' ? -payload.volumeGb : payload.volumeGb;
+          nextTotalGb = Math.max(0, Number((c.totalLimitGb + signed).toFixed(2)));
+        }
+        return {
+          ...c,
+          status: 'active',
+          expiresAt: nextExpiresAt,
+          totalLimitGb: nextTotalGb,
+        };
+      }),
+    }));
+    showToast(
+      payload.mode === 'sub'
+        ? lang === 'fa'
+          ? 'کسر زمان / حجم اعمال شد.'
+          : 'Deduction applied.'
+        : payload.mode === 'unlimited'
+          ? lang === 'fa'
+            ? 'سرویس کاربر نامحدود شد.'
+            : 'Set to unlimited.'
+          : lang === 'fa'
+            ? 'تمدید کاربر با موفقیت انجام شد.'
+            : 'Renewal applied.',
+    );
+  };
+
+  const handleResetUsage = (uid: string) => {
+    updateState((prev) => ({
+      ...prev,
+      clients: prev.clients.map((c) =>
+        c.uid === uid
+          ? { ...c, downloadGb: 0, uploadGb: 0, todayGb: 0, instantSpeedMbps: 0 }
+          : c,
+      ),
+    }));
+    setModalOpen(false);
+    setEditingClient(null);
+  };
+
+  const handleImportExisting = (raw: string): number => {
+    const names = raw
+      .split(/[\r\n,;]+/)
+      .map((s) => sanitizeName(s))
+      .filter(Boolean);
+    if (names.length === 0) return 0;
+
+    let added = 0;
+    const existing = new Set(clients.map((c) => sanitizeName(c.name)));
+    const newOnes: FarzadClient[] = [];
+    let nextId = Math.max(0, ...clients.map((c) => c.id)) + 1;
+    const working = [...clients];
+
+    for (const nm of names) {
+      if (existing.has(nm)) continue;
+      const port = getNextAvailablePort(working, settings);
+      const item: FarzadClient = {
+        id: nextId++,
+        uid: `cli-imp-${Date.now()}-${added}`,
+        name: nm,
+        protocol: 'udp',
+        port,
+        nodeId: nodes[0]?.id || '',
+        endpointOverride: nodes[0]?.primaryIp || settings.serverIp,
+        speedLimitMbps: 0,
+        dailyLimitGb: 0,
+        totalLimitGb: 0,
+        durationValue: 0,
+        durationUnit: 'days',
+        createdAt: new Date().toISOString(),
+        expiresAt: null,
+        status: 'active',
+        online: false,
+        internalIp: `10.8.0.${Math.min(254, nextId + 1)}`,
+        lastSeen: new Date().toISOString(),
+        downloadGb: 0,
+        uploadGb: 0,
+        todayGb: 0,
+        instantSpeedMbps: 0,
+        downloadPassword: randomPin(6),
+        vpnUsername: nm,
+        vpnPassword: randomPassword(10),
+        primaryDns: settings.dns,
+        secondaryDns: settings.secondaryDns,
+        subToken: randomToken(16),
+        importedFromExisting: true,
+      };
+      working.push(item);
+      newOnes.push(item);
+      existing.add(nm);
+      added += 1;
+    }
+
+    if (newOnes.length > 0) {
+      updateState((prev) => ({ ...prev, clients: [...newOnes, ...prev.clients] }));
+    }
+    return added;
+  };
+
+  // Node handlers
+  const handleAddNode = (node: FarzadNode) => {
+    updateState((prev) => ({ ...prev, nodes: [...prev.nodes, node] }));
+  };
+
+  const handleDeleteNode = (id: string) => {
+    updateState((prev) => ({ ...prev, nodes: prev.nodes.filter((n) => n.id !== id) }));
+  };
+
+  const handleToggleNodeStatus = (id: string) => {
+    updateState((prev) => ({
+      ...prev,
+      nodes: prev.nodes.map((n) =>
+        n.id === id ? { ...n, status: n.status === 'active' ? 'offline' : 'active' } : n,
+      ),
+    }));
+  };
+
+  const handleUpdateSettings = (patch: Partial<PanelSettings>) => {
+    updateState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        ...patch,
+        proxy: patch.proxy ? { ...prev.settings.proxy, ...patch.proxy } : prev.settings.proxy,
+        vless: patch.vless ? { ...prev.settings.vless, ...patch.vless } : prev.settings.vless,
+      },
+    }));
+  };
+
+  const handleUpdateAdmins = (nextAdmins: FarzadAdmin[]) => {
+    updateState((prev) => ({ ...prev, admins: nextAdmins }));
+  };
+
+  const handleUpdateSharedCerts = (certs: SharedCertificates) => {
+    updateState((prev) => ({ ...prev, sharedCerts: certs }));
+  };
+
+  const navItems: Array<{ key: NavKey; fa: string; en: string; icon: typeof LayoutDashboard }> = [
+    { key: 'dashboard', fa: 'داشبورد', en: 'Dashboard', icon: LayoutDashboard },
+    { key: 'network', fa: 'مصرف شبکه', en: 'Network Usage', icon: Activity },
+    { key: 'user-usage', fa: 'مصرف کاربران', en: 'User Usage', icon: BarChart3 },
+    { key: 'clients', fa: 'کاربران', en: 'Users', icon: Users },
+    { key: 'nodes', fa: 'نودها', en: 'Nodes', icon: Server },
+    { key: 'backup', fa: 'بکاپ', en: 'Backup', icon: Archive },
+  ];
+
+  const advItems: Array<{ key: NavKey; fa: string; en: string; icon: typeof Settings }> = [
+    { key: 'adv-account', fa: 'حساب کاربری', en: 'Account', icon: UserCog },
+    { key: 'adv-server', fa: 'تنظیمات سرور', en: 'Server Settings', icon: Settings },
+    { key: 'adv-proxy', fa: 'پروکسی و خروجی', en: 'Proxy / Exit', icon: Globe },
+    { key: 'adv-vless', fa: 'VLESS + Reality', en: 'VLESS + Reality', icon: Shield },
+  ];
+
+  const isAdvActive = activeNav.startsWith('adv-');
+
+  const selectNav = (key: NavKey) => {
+    setActiveNav(key);
+    if (key.startsWith('adv-')) setAdvExpanded(true);
+    setMobileDrawerOpen(false);
+  };
+
+  const sidebarContent = (
+    <div className="h-full flex flex-col bg-white dark:bg-[#0E1626] border-e border-slate-200 dark:border-[#233149]">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-[#233149]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#3DD6C3] text-[#072320] font-extrabold flex items-center justify-center text-base">
+            F
+          </div>
+          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#E8EEF9]">
+            Farzad
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileDrawerOpen(false)}
+          className="lg:hidden w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-[#9FB0CC] cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <nav className="flex-1 overflow-y-auto thin-scroll p-3 space-y-1">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = activeNav === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => selectNav(item.key)}
+              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                active
+                  ? 'bg-teal-50 dark:bg-[#3DD6C3]/15 text-teal-800 dark:text-[#3DD6C3]'
+                  : 'text-slate-600 dark:text-[#9FB0CC] hover:bg-slate-100 dark:hover:bg-[#17233B] hover:text-slate-900 dark:hover:text-[#E8EEF9]'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{lang === 'fa' ? item.fa : item.en}</span>
+            </button>
+          );
+        })}
+
+        {/* Expandable Advanced group */}
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => setAdvExpanded((v) => !v)}
+            className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+              isAdvActive
+                ? 'text-teal-800 dark:text-[#3DD6C3]'
+                : 'text-slate-600 dark:text-[#9FB0CC] hover:bg-slate-100 dark:hover:bg-[#17233B]'
+            }`}
+          >
+            <span className="flex items-center gap-2.5 whitespace-nowrap">
+              <Settings className="w-4 h-4 shrink-0" />
+              {lang === 'fa' ? 'پیشرفته' : 'Advanced'}
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 transition-transform ${advExpanded || isAdvActive ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          <div className="smooth-collapse" data-open={advExpanded || isAdvActive}>
+            <div>
+              <div className="mt-1 ms-4 ps-3 border-s border-slate-200 dark:border-[#233149] space-y-0.5 pb-1">
+                {advItems.map((sub) => {
+                  const SubIcon = sub.icon;
+                  const active = activeNav === sub.key;
+                  return (
+                    <button
+                      key={sub.key}
+                      type="button"
+                      onClick={() => selectNav(sub.key)}
+                      className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer ${
+                        active
+                          ? 'bg-teal-50 dark:bg-[#3DD6C3]/15 text-teal-800 dark:text-[#3DD6C3]'
+                          : 'text-slate-500 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9] hover:bg-slate-100 dark:hover:bg-[#17233B]/70'
+                      }`}
+                    >
+                      <SubIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span>{lang === 'fa' ? sub.fa : sub.en}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Donate */}
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => selectNav('donate')}
+            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+              activeNav === 'donate'
+                ? 'bg-teal-50 dark:bg-[#3DD6C3]/15 text-teal-800 dark:text-[#3DD6C3]'
+                : 'text-slate-600 dark:text-[#9FB0CC] hover:bg-slate-100 dark:hover:bg-[#17233B] hover:text-slate-900 dark:hover:text-[#E8EEF9]'
+            }`}
+          >
+            <Heart className="w-4 h-4 shrink-0" />
+            <span>{lang === 'fa' ? 'حمایت' : 'Donate'}</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Bottom admin bar */}
+      <div className="p-3 border-t border-slate-200 dark:border-[#233149] space-y-2.5">
+        <div className="flex items-center justify-between px-2">
+          <span className="text-xs font-mono font-semibold text-slate-800 dark:text-[#E8EEF9] truncate" dir="ltr">
+            {currentUser}
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="h-7 px-2 rounded-md border border-slate-200 dark:border-[#233149] text-[11px] font-medium text-slate-600 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9] cursor-pointer"
+            >
+              {lang === 'fa' ? 'EN' : 'فا'}
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-[#233149] text-slate-600 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9] cursor-pointer"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center justify-center gap-2 h-9 rounded-xl border border-slate-200 dark:border-[#233149] text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          {lang === 'fa' ? 'خروج' : 'Logout'}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen w-full flex overflow-x-clip bg-[#F4F7FB] dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] transition-colors">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex bg-black/60 backdrop-blur-[2px] animate-backdrop-in"
+          onClick={() => setMobileDrawerOpen(false)}
+        >
+          <div className="w-72 max-w-[82vw] h-full" onClick={(e) => e.stopPropagation()}>
+            {sidebarContent}
+          </div>
+        </div>
+      )}
+
+      {/* Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between gap-3 bg-white/90 dark:bg-[#0B1220]/90 backdrop-blur border-b border-slate-200 dark:border-[#233149]">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#233149] text-slate-700 dark:text-[#E8EEF9] cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <span className="text-sm font-semibold text-teal-700 dark:text-[#3DD6C3] lg:hidden">
+              Farzad
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-[#9FB0CC] truncate font-mono" dir="ltr">
+              {settings.osLabel} · {settings.mode === 'domain' ? settings.domain : settings.serverIp}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-medium text-slate-700 dark:text-[#E8EEF9] cursor-pointer whitespace-nowrap"
+            >
+              {lang === 'fa' ? 'English' : 'فارسی'}
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-slate-600 dark:text-[#9FB0CC] cursor-pointer"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <div key={activeNav} className="animate-page-in">
+          {activeNav === 'dashboard' && (
+            <DashboardView
+              clients={clients}
+              nodes={nodes}
+              settings={settings}
+              lang={lang}
+              onNavigate={selectNav}
+              onCreateClient={() => {
+                setEditingClient(null);
+                setModalOpen(true);
+              }}
+            />
+          )}
+
+          {activeNav === 'network' && <NetworkUsageView settings={settings} lang={lang} />}
+
+          {activeNav === 'user-usage' && <UserUsageView clients={clients} lang={lang} />}
+
+          {activeNav === 'clients' && (
+            <ClientsView
+              clients={clients}
+              nodes={nodes}
+              settings={settings}
+              sharedCerts={sharedCerts}
+              lang={lang}
+              onCreateNew={() => {
+                setEditingClient(null);
+                setModalOpen(true);
+              }}
+              onEdit={(c) => {
+                setEditingClient(c);
+                setModalOpen(true);
+              }}
+              onDelete={handleDeleteClient}
+              onToggleRevoke={handleToggleRevokeClient}
+              onQuickRenew={handleQuickRenew}
+              onRegenPassword={(uid) =>
+                updateState((prev) => ({
+                  ...prev,
+                  clients: prev.clients.map((c) =>
+                    c.uid === uid ? { ...c, downloadPassword: randomPin(6) } : c,
+                  ),
+                }))
+              }
+              onRegenVpnPassword={(uid) =>
+                updateState((prev) => ({
+                  ...prev,
+                  clients: prev.clients.map((c) =>
+                    c.uid === uid ? { ...c, vpnPassword: randomPassword(10) } : c,
+                  ),
+                }))
+              }
+              onRegenSubToken={(uid) =>
+                updateState((prev) => ({
+                  ...prev,
+                  clients: prev.clients.map((c) =>
+                    c.uid === uid ? { ...c, subToken: randomToken(16) } : c,
+                  ),
+                }))
+              }
+              onOpenPortal={(c) => setPortalClientUid(c.uid)}
+              onImportExisting={handleImportExisting}
+            />
+          )}
+
+          {activeNav === 'nodes' && (
+            <NodesView
+              nodes={nodes}
+              clients={clients}
+              settings={settings}
+              lang={lang}
+              onAddNode={handleAddNode}
+              onDeleteNode={handleDeleteNode}
+              onToggleNodeStatus={handleToggleNodeStatus}
+            />
+          )}
+
+          {activeNav === 'backup' && (
+            <BackupView
+              state={state}
+              lang={lang}
+              onUpdateSharedCerts={handleUpdateSharedCerts}
+              onToggleAutoBackup={(enabled) =>
+                handleUpdateSettings({ autoBackupDaily: enabled })
+              }
+              onRestoreMerge={(mergedClients, certs) => {
+                updateState((prev) => ({
+                  ...prev,
+                  clients: mergedClients,
+                  sharedCerts: certs || prev.sharedCerts,
+                }));
+              }}
+            />
+          )}
+
+          {isAdvActive && (
+            <AdvancedView
+              key={`${activeNav}-${settings.mode}-${settings.serverIp}-${settings.domain}-${settings.twoFactorEnabled}`}
+              activeTab={activeNav}
+              admins={admins}
+              currentAdminUsername={currentUser}
+              settings={settings}
+              clients={clients}
+              lang={lang}
+              theme={theme}
+              onUpdateSettings={handleUpdateSettings}
+              onToggleLang={toggleLang}
+              onToggleTheme={toggleTheme}
+              onUpdateAdmins={handleUpdateAdmins}
+            />
+          )}
+
+          {activeNav === 'donate' && <DonateView lang={lang} />}
+          </div>
+        </main>
+
+        <SignatureFooter lang={lang} />
+      </div>
+
+      {/* Create/Edit Client Modal */}
+      <ClientFormModal
+        open={modalOpen}
+        editingClient={editingClient}
+        clients={clients}
+        nodes={nodes}
+        plans={plans}
+        settings={settings}
+        lang={lang}
+        onClose={() => {
+          setModalOpen(false);
+          setEditingClient(null);
+        }}
+        onAddPlan={handleAddPlan}
+        onDeletePlan={handleDeletePlan}
+        onSave={handleSaveClient}
+        onResetUsage={handleResetUsage}
+      />
+
+      {toast && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-[#0E1626] dark:bg-[#3DD6C3] text-white dark:text-[#072320] text-xs font-semibold shadow-xl animate-toast-in pointer-events-none whitespace-nowrap">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

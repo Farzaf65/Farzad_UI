@@ -1,0 +1,6 @@
+{
+  "name": "اوپن‌پنل — پنل مدیریت OpenVPN",
+  "description": "پنل مستقل و خودمیزبان برای پیکربندی سرور OpenVPN، ساخت کانفیگ کاربران (.ovpn) و تولید اسکریپت نصب لینوکس.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
