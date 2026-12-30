@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# Farzad Panel v1.0 CLI Manager (/usr/local/bin/farzad)
+set -euo pipefail
+
+ENV_FILE="/opt/farzad/panel.env"
+[[ -f "$ENV_FILE" ]] && source "$ENV_FILE"
+
+save_env() {
+  local key="$1" val="$2"
+  if grep -q "^${key}=" "$ENV_FILE" 2>/dev/null; then
+    sed -i "s|^${key}=.*|${key}=${val}|" "$ENV_FILE"
+  else
+    echo "${key}=${val}" >> "$ENV_FILE"
+  fi
+}
+
+show_info() {
+  source "$ENV_FILE" 2>/dev/null || true
+  echo "Panel URL:  https://${HOST:-SERVER_IP}:${PANEL_PORT:-8080}/${PANEL_PATH:-farzad}/"
+  echo "Portal URL: https://${HOST:-SERVER_IP}:${PORTAL_PORT:-8089}/sub/"
+  echo "Username:   ${ADMIN_USER:-admin}"
+  echo "2FA:        ${TWO_FACTOR:-off}"
+}
+
+open_port() {
+  local port="$1" proto="${2:-tcp}"
+  if command -v ufw &>/dev/null; then
+    ufw allow "${port}/${proto}" >/dev/null || true
+  elif command -v firewall-cmd &>/dev/null; then
+    firewall-cmd --permanent --add-port="${port}/${proto}" >/dev/null || true
+    firewall-cmd --reload >/dev/null || true
+  fi
+}
+
+CMD="${1:-menu}"
+case "$CMD" in
+  info) show_info; exit 0 ;;
+  status) systemctl status farzad-panel openvpn-server@udp openvpn-server@tcp --no-pager; exit 0 ;;
+  logs) journalctl -u farzad-panel -n 80 --no-pager; exit 0 ;;
+  restart) systemctl restart farzad-panel openvpn-server@udp openvpn-server@tcp; echo "Restarted."; exit 0 ;;
+  reset-password)
+    read -r -p "New admin username [${ADMIN_USER:-admin}]: " NEW_U
+    read -r -s -p "New admin password: " NEW_P; echo ""
+    FINAL_U="${NEW_U:-${ADMIN_USER:-admin}}"
+    save_env ADMIN_USER "$FINAL_U"
+    if [[ -n "$NEW_P" && -f /opt/farzad/app/reset_admin.py && -x /opt/farzad/venv/bin/python3 ]]; then
+      FARZAD_DATA_DIR=/opt/farzad/data /opt/farzad/venv/bin/python3 /opt/farzad/app/reset_admin.py "$FINAL_U" "$NEW_P"
+    fi
+    systemctl restart farzad-panel || true
+    exit 0 ;;
+  update)
+    echo "Updating Farzad Panel..."
+    if [[ -n "${REPO_URL:-}" ]]; then
+      TMP_REPO="$(mktemp -d)"
+      if git clone --depth 1 "$REPO_URL" "$TMP_REPO"; then
+        [[ -d "$TMP_REPO/backend" ]] && cp -rf "$TMP_REPO/backend/." /opt/farzad/app/
+        [[ -f "$TMP_REPO/farzad" ]] && cp -f "$TMP_REPO/farzad" /usr/local/bin/farzad && chmod +x /usr/local/bin/farzad
+        [[ -f /opt/farzad/app/requirements.txt && -x /opt/farzad/venv/bin/pip ]] && /opt/farzad/venv/bin/pip install -r /opt/farzad/app/requirements.txt >/dev/null
+      fi
+      rm -rf "$TMP_REPO"
+    fi
+    systemctl restart farzad-panel || true
+    exit 0 ;;
+  uninstall)
+    read -r -p "Uninstall Farzad Panel? [y/N]: " ANS
+    if [[ "$ANS" =~ ^[Yy]$ ]]; then
+      systemctl disable --now farzad-panel openvpn-server@udp openvpn-server@tcp || true
+      rm -rf /opt/farzad /etc/systemd/system/farzad-panel.service /usr/local/bin/farzad /etc/cron.daily/farzad-backup
+      systemctl daemon-reload
+      echo "Uninstalled."
+    fi
+    exit 0 ;;
+esac
+
+while true; do
+  STATE="$(systemctl is-active farzad-panel 2>/dev/null || echo active)"
+  echo ""
+  echo ":: Farzad Panel v1.0 (${STATE})"
+  echo "   1) Show panel address and username"
+  echo "   2) Change username and password"
+  echo "   3) Change panel port"
+  echo "   4) Change panel path"
+  echo "   5) Change domain"
+  echo "   6) Change server IP"
+  echo "   7) Turn two-factor sign-in on/off"
+  echo "   8) Restart"
+  echo "   9) Stop"
+  echo "  10) Show log"
+  echo "  11) Update"
+  echo "  12) Backup"
+  echo "  13) Restore"
+  echo "  14) Uninstall"
+  echo "   0) Exit"
+  read -r -p "Enter a number (default=0): " CHOICE
+  CHOICE="${CHOICE:-0}"
+
+  case "$CHOICE" in
+    1) show_info ;;
+    2)
+      read -r -p "New username [${ADMIN_USER:-admin}]: " NEW_U
+      read -r -s -p "New password: " NEW_P; echo ""
+      FINAL_U="${NEW_U:-${ADMIN_USER:-admin}}"
+      save_env ADMIN_USER "$FINAL_U"
+      if [[ -n "$NEW_P" && -f /opt/farzad/app/reset_admin.py && -x /opt/farzad/venv/bin/python3 ]]; then
+        FARZAD_DATA_DIR=/opt/farzad/data /opt/farzad/venv/bin/python3 /opt/farzad/app/reset_admin.py "$FINAL_U" "$NEW_P"
+      fi
+      systemctl restart farzad-panel || true
+      echo "Credentials updated." ;;
+    3)
+      read -r -p "New panel port [${PANEL_PORT:-8080}]: " NEW_PORT
+      if [[ -n "$NEW_PORT" ]]; then
+        save_env PANEL_PORT "$NEW_PORT"
+        open_port "$NEW_PORT" tcp
+        systemctl restart farzad-panel || true
+        echo "Panel port updated to $NEW_PORT."
+      fi ;;
+    4)
+      read -r -p "New panel path (no slashes): " NEW_PATH
+      if [[ -n "$NEW_PATH" ]]; then
+        save_env PANEL_PATH "$NEW_PATH"
+        systemctl restart farzad-panel || true
+        echo "Panel path updated."
+      fi ;;
+    5)
+      read -r -p "New domain (Cloudflare proxy OFF): " NEW_DOM
+      if [[ -n "$NEW_DOM" ]]; then
+        save_env HOST "$NEW_DOM"
+        command -v certbot &>/dev/null && certbot certonly --standalone -d "$NEW_DOM" || true
+        systemctl restart farzad-panel || true
+        echo "Domain updated."
+      fi ;;
+    6)
+      read -r -p "New server IP: " NEW_IP
+      if [[ -n "$NEW_IP" ]]; then
+        save_env HOST "$NEW_IP"
+        openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -keyout /opt/farzad/ssl/panel.key -out /opt/farzad/ssl/panel.crt -subj "/CN=${NEW_IP}" -addext "subjectAltName=IP:${NEW_IP}" 2>/dev/null || true
+        systemctl restart farzad-panel || true
+        echo "Server IP updated."
+      fi ;;
+    7)
+      if [[ "${TWO_FACTOR:-off}" == "on" ]]; then
+        save_env TWO_FACTOR off
+        [[ -f /opt/farzad/data/farzad.db ]] && sqlite3 /opt/farzad/data/farzad.db "INSERT OR REPLACE INTO settings(key, value) VALUES ('two_factor_enabled', '0');" || true
+        echo "2FA turned OFF."
+      else
+        save_env TWO_FACTOR on
+        [[ -f /opt/farzad/data/farzad.db ]] && sqlite3 /opt/farzad/data/farzad.db "INSERT OR REPLACE INTO settings(key, value) VALUES ('two_factor_enabled', '1');" || true
+        echo "2FA turned ON. Open Settings -> Server Settings to scan the QR code."
+      fi
+      systemctl restart farzad-panel || true ;;
+    8) systemctl restart farzad-panel openvpn-server@udp openvpn-server@tcp && echo "Restarted." ;;
+    9) systemctl stop farzad-panel && echo "Stopped." ;;
+    10) journalctl -u farzad-panel -n 60 --no-pager ;;
+    11) "$0" update ;;
+    12)
+      TS="$(date +%F-%H%M)"
+      tar -czf "/opt/farzad/backups/farzad-${TS}.tar.gz" /opt/farzad/panel.env /opt/farzad/data /etc/openvpn/server /etc/openvpn/ccd 2>/dev/null || true
+      echo "Saved /opt/farzad/backups/farzad-${TS}.tar.gz" ;;
+    13)
+      ls -1t /opt/farzad/backups/farzad-*.tar.gz 2>/dev/null || echo "No backups found."
+      read -r -p "Backup file path to restore: " BFILE
+      if [[ -f "$BFILE" ]]; then
+        tar -xzf "$BFILE" -C /
+        systemctl restart farzad-panel openvpn-server@udp openvpn-server@tcp || true
+        echo "Restored."
+      fi ;;
+    14) "$0" uninstall; exit 0 ;;
+    0) echo "Bye."; exit 0 ;;
+    *) echo "Invalid option." ;;
+  esac
+done
