@@ -201,25 +201,45 @@ auth SHA256
 tls-version-min 1.2
 remote-cert-tls client
 tun-mtu 1420
+mssfix 1380
 status /var/log/openvpn/status-tcp.log 5
 log-append /var/log/openvpn/openvpn-tcp.log
 verb 3
 EOF
 
-# IP Forwarding & NAT
+# IP Forwarding, NAT & FORWARD rules (fixes connected-but-0-traffic on Ubuntu 24.04 / UFW)
 echo "net.ipv4.ip_forward=1" > /etc/sysctl.d/99-farzad.conf
-sysctl --system >/dev/null
-IFACE="$(ip route list default | awk '/default/ {print $5; exit}')"
-iptables -t nat -C POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
-  iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE
-iptables -t nat -C POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
-  iptables -t nat -A POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE
+sysctl -w net.ipv4.ip_forward=1 >/dev/null || true
+sysctl --system >/dev/null || true
+IFACE="$(ip -4 route show default | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+if [[ -n "$IFACE" ]]; then
+  iptables -t nat -C POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
+    iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE
+  iptables -t nat -C POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
+    iptables -t nat -A POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE
+  iptables -C FORWARD -i tun-udp -o "$IFACE" -j ACCEPT 2>/dev/null || \
+    iptables -I FORWARD 1 -i tun-udp -o "$IFACE" -j ACCEPT
+  iptables -C FORWARD -i "$IFACE" -o tun-udp -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
+    iptables -I FORWARD 1 -i "$IFACE" -o tun-udp -m state --state RELATED,ESTABLISHED -j ACCEPT
+  iptables -C FORWARD -i tun-tcp -o "$IFACE" -j ACCEPT 2>/dev/null || \
+    iptables -I FORWARD 1 -i tun-tcp -o "$IFACE" -j ACCEPT
+  iptables -C FORWARD -i "$IFACE" -o tun-tcp -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
+    iptables -I FORWARD 1 -i "$IFACE" -o tun-tcp -m state --state RELATED,ESTABLISHED -j ACCEPT
+fi
 
-# Firewall rules (single panel port + OpenVPN UDP/TCP)
+# Firewall rules (single panel port + OpenVPN UDP/TCP + forwarding)
 if command -v ufw &>/dev/null; then
+  if [[ -f /etc/default/ufw ]]; then
+    sed -i 's/^DEFAULT_FORWARD_POLICY=.*/DEFAULT_FORWARD_POLICY="ACCEPT"/' /etc/default/ufw || true
+  fi
   ufw allow "${UDP_PORT}/udp" || true
   ufw allow "${TCP_PORT}/tcp" || true
   ufw allow "${PANEL_PORT}/tcp" || true
+  if [[ -n "$IFACE" ]]; then
+    ufw route allow in on tun-udp out on "$IFACE" >/dev/null 2>&1 || true
+    ufw route allow in on tun-tcp out on "$IFACE" >/dev/null 2>&1 || true
+  fi
+  ufw reload >/dev/null 2>&1 || true
 elif command -v firewall-cmd &>/dev/null; then
   systemctl enable --now firewalld || true
   firewall-cmd --permanent --add-port="${UDP_PORT}/udp" || true
