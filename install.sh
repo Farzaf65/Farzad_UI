@@ -89,8 +89,7 @@ fi
 
 # Copy backend + CLI
 cp -rf "$SRC_DIR/backend/." /opt/farzad/app/
-cp -f "$SRC_DIR/farzad" /usr/local/bin/farzad
-chmod +x /usr/local/bin/farzad
+install -m 755 "$SRC_DIR/farzad" /usr/local/bin/farzad.new && mv -f /usr/local/bin/farzad.new /usr/local/bin/farzad
 
 # Build React Web UI and deploy to /opt/farzad/web
 echo "Building Farzad Web UI (this takes ~20-40 seconds)..."
@@ -220,18 +219,18 @@ sysctl -w net.ipv4.ip_forward=1 >/dev/null || true
 sysctl --system >/dev/null || true
 IFACE="$(ip -4 route show default | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
 if [[ -n "$IFACE" ]]; then
-  iptables -t nat -C POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
-    iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE
-  iptables -t nat -C POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
-    iptables -t nat -A POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE
-  iptables -C FORWARD -i tun-udp -o "$IFACE" -j ACCEPT 2>/dev/null || \
-    iptables -I FORWARD 1 -i tun-udp -o "$IFACE" -j ACCEPT
-  iptables -C FORWARD -i "$IFACE" -o tun-udp -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
-    iptables -I FORWARD 1 -i "$IFACE" -o tun-udp -m state --state RELATED,ESTABLISHED -j ACCEPT
-  iptables -C FORWARD -i tun-tcp -o "$IFACE" -j ACCEPT 2>/dev/null || \
-    iptables -I FORWARD 1 -i tun-tcp -o "$IFACE" -j ACCEPT
-  iptables -C FORWARD -i "$IFACE" -o tun-tcp -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
-    iptables -I FORWARD 1 -i "$IFACE" -o tun-tcp -m state --state RELATED,ESTABLISHED -j ACCEPT
+  iptables -w -t nat -C POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
+    iptables -w -t nat -A POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE
+  iptables -w -t nat -C POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
+    iptables -w -t nat -A POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE
+  iptables -w -C FORWARD -i tun-udp -o "$IFACE" -j ACCEPT 2>/dev/null || \
+    iptables -w -I FORWARD 1 -i tun-udp -o "$IFACE" -j ACCEPT
+  iptables -w -C FORWARD -i "$IFACE" -o tun-udp -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
+    iptables -w -I FORWARD 1 -i "$IFACE" -o tun-udp -m state --state RELATED,ESTABLISHED -j ACCEPT
+  iptables -w -C FORWARD -i tun-tcp -o "$IFACE" -j ACCEPT 2>/dev/null || \
+    iptables -w -I FORWARD 1 -i tun-tcp -o "$IFACE" -j ACCEPT
+  iptables -w -C FORWARD -i "$IFACE" -o tun-tcp -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
+    iptables -w -I FORWARD 1 -i "$IFACE" -o tun-tcp -m state --state RELATED,ESTABLISHED -j ACCEPT
 fi
 
 # Firewall rules (single panel port + OpenVPN UDP/TCP + forwarding)
