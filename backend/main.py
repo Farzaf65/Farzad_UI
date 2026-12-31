@@ -1,5 +1,7 @@
+import gzip
 import io
 import json
+import mimetypes
 import os
 import secrets
 import shutil
@@ -12,10 +14,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Response
-from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 
 from database import DB_PATH, get_conn, init_db, utcnow
@@ -39,18 +39,51 @@ from security import (
 )
 
 app = FastAPI(title="Farzad Panel API", version="1.0.0")
-app.add_middleware(GZipMiddleware, minimum_size=500)
-
-
-class CachedStaticFiles(StaticFiles):
-    async def get_response(self, path: str, scope):
-        response = await super().get_response(path, scope)
-        if response.status_code == 200:
-            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-        return response
-
-
 WEB_DIR = Path("/opt/farzad/web")
+
+_STATIC_CACHE: dict[str, tuple[float, int, str, bytes, bytes]] = {}
+_STATIC_CACHE_LOCK = threading.Lock()
+_MIME_OVERRIDES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".woff2": "font/woff2",
+    ".ico": "image/x-icon",
+}
+
+
+def _serve_static_file(file_path: Path, request: Request, cache_control: str) -> Response:
+    key = str(file_path)
+    st = file_path.stat()
+    mtime = st.st_mtime
+    size = st.st_size
+    with _STATIC_CACHE_LOCK:
+        cached = _STATIC_CACHE.get(key)
+        if not cached or cached[0] != mtime or cached[1] != size:
+            raw = file_path.read_bytes()
+            ext = file_path.suffix.lower()
+            mime = _MIME_OVERRIDES.get(ext) or mimetypes.guess_type(key)[0] or "application/octet-stream"
+            gz = gzip.compress(raw, compresslevel=6) if len(raw) >= 512 and ext in (".html", ".js", ".mjs", ".css", ".json", ".svg") else b""
+            cached = (mtime, size, mime, raw, gz)
+            _STATIC_CACHE[key] = cached
+    _, _, mime, raw, gz = cached
+    accept_enc = (request.headers.get("accept-encoding") or "").lower()
+    use_gz = bool(gz) and "gzip" in accept_enc and len(gz) < len(raw)
+    body = gz if use_gz else raw
+    headers = {
+        "Cache-Control": cache_control,
+        "Content-Length": str(len(body)),
+        "Vary": "Accept-Encoding",
+    }
+    if use_gz:
+        headers["Content-Encoding"] = "gzip"
+    return Response(content=body, media_type=mime, headers=headers)
 
 COUNTRY_FA_MAP = {
     "PL": "لهستان",
@@ -861,31 +894,28 @@ def sub_download(token: str):
     return _build_ovpn_response(dict(row), get_settings_map())
 
 
-# Serve built React web panel on the exact same HTTPS port (no separate portal port required!)
+# Serve built React web panel on the exact same port with exact Content-Length & pre-gzipped RAM cache
 if (WEB_DIR / "index.html").exists():
-    assets_dir = WEB_DIR / "assets"
-    if assets_dir.exists():
-        app.mount("/assets", CachedStaticFiles(directory=str(assets_dir)), name="assets")
-
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():
         return Response(status_code=204)
 
     @app.get("/{full_path:path}")
-    def serve_spa(full_path: str):
+    def serve_spa(full_path: str, request: Request):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="API endpoint not found")
-        if full_path.startswith("assets/"):
-            raise HTTPException(status_code=404, detail="Asset not found")
         if full_path:
             try:
                 web_root = WEB_DIR.resolve()
                 candidate = (WEB_DIR / full_path).resolve()
                 if str(candidate).startswith(str(web_root)) and candidate.is_file():
-                    return FileResponse(str(candidate))
+                    cc = "public, max-age=31536000, immutable" if full_path.startswith("assets/") else "no-cache"
+                    return _serve_static_file(candidate, request, cc)
             except Exception:
                 pass
-        return FileResponse(str(WEB_DIR / "index.html"), headers={"Cache-Control": "no-cache"})
+            if full_path.startswith("assets/"):
+                raise HTTPException(status_code=404, detail="Asset not found")
+        return _serve_static_file(WEB_DIR / "index.html", request, "no-cache")
 else:
     @app.get("/", response_class=HTMLResponse)
     def root():
