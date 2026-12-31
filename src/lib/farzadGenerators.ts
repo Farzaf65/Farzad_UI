@@ -24,15 +24,22 @@ export function resolvePanelHost(settings: PanelSettings): string {
     : settings.serverIp.trim() || 'SERVER_IP';
 }
 
+export function resolvePanelScheme(): 'http' | 'https' {
+  if (typeof window !== 'undefined' && window.location?.protocol === 'http:') {
+    return 'http';
+  }
+  return 'https';
+}
+
 export function resolvePanelUrl(settings: PanelSettings): string {
   const host = resolvePanelHost(settings);
   const path = settings.panelPath.trim().replace(/^\/+|\/+$/g, '');
-  return `https://${host}:${settings.panelPort}/${path ? path + '/' : ''}`;
+  return `${resolvePanelScheme()}://${host}:${settings.panelPort}/${path ? path + '/' : ''}`;
 }
 
 export function resolvePortalBaseUrl(settings: PanelSettings): string {
   const host = resolvePanelHost(settings);
-  return `https://${host}:${settings.panelPort}/sub`;
+  return `${resolvePanelScheme()}://${host}:${settings.panelPort}/sub`;
 }
 
 export function resolveClientEndpoint(
