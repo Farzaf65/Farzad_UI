@@ -128,7 +128,9 @@ fix_network() {
   load_env
   echo "Applying OpenVPN forwarding & NAT rules..."
   echo "net.ipv4.ip_forward=1" > /etc/sysctl.d/99-farzad.conf
+  echo "net.ipv4.tcp_mtu_probing=1" >> /etc/sysctl.d/99-farzad.conf
   sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1 || true
+  sysctl -w net.ipv4.tcp_mtu_probing=1 >/dev/null 2>&1 || true
   sysctl -p /etc/sysctl.d/99-farzad.conf >/dev/null 2>&1 || true
 
   local IFACE
@@ -216,6 +218,14 @@ do_update() {
   rm -rf "$tmp_repo"
   fix_network
   restart_panel_and_report
+  if command -v curl &>/dev/null; then
+    local pport="${PANEL_PORT:-8080}"
+    local scheme="${PANEL_SCHEME:-http}"
+    local kflag=""
+    [[ "$scheme" == "https" ]] && kflag="-k"
+    echo "Checking served headers on ${scheme}://127.0.0.1:${pport}/ ..."
+    curl $kflag -sI -H "Accept-Encoding: gzip" "${scheme}://127.0.0.1:${pport}/" | grep -iE '^(HTTP/|content-type:|content-length:|content-encoding:|transfer-encoding:)' || true
+  fi
   echo ""
   echo "Update completed successfully!"
   show_info

@@ -215,7 +215,9 @@ EOF
 
 # IP Forwarding, NAT & FORWARD rules (fixes connected-but-0-traffic on Ubuntu 24.04 / UFW)
 echo "net.ipv4.ip_forward=1" > /etc/sysctl.d/99-farzad.conf
+echo "net.ipv4.tcp_mtu_probing=1" >> /etc/sysctl.d/99-farzad.conf
 sysctl -w net.ipv4.ip_forward=1 >/dev/null || true
+sysctl -w net.ipv4.tcp_mtu_probing=1 >/dev/null || true
 sysctl --system >/dev/null || true
 IFACE="$(ip -4 route show default | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
 if [[ -n "$IFACE" ]]; then

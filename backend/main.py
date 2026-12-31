@@ -83,6 +83,8 @@ def _serve_static_file(file_path: Path, request: Request, cache_control: str) ->
     }
     if use_gz:
         headers["Content-Encoding"] = "gzip"
+    if request.method == "HEAD":
+        return Response(content=b"", media_type=mime, headers=headers)
     return Response(content=body, media_type=mime, headers=headers)
 
 COUNTRY_FA_MAP = {
@@ -900,7 +902,7 @@ if (WEB_DIR / "index.html").exists():
     def favicon():
         return Response(status_code=204)
 
-    @app.get("/{full_path:path}")
+    @app.api_route("/{full_path:path}", methods=["GET", "HEAD"])
     def serve_spa(full_path: str, request: Request):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="API endpoint not found")
