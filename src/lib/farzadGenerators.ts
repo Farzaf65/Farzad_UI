@@ -1,4 +1,3 @@
-import JSZip from 'jszip';
 import {
   FarzadClient,
   FarzadNode,
@@ -8,15 +7,9 @@ import {
   SharedCertificates,
 } from '../types/farzad';
 import { downloadTextFile } from './download';
+import { getNextAvailablePort, sanitizeName } from './farzadUtils';
 
-export function sanitizeName(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40);
-}
+export { getNextAvailablePort, sanitizeName };
 
 export function resolvePanelHost(settings: PanelSettings): string {
   return settings.mode === 'domain' && settings.domain.trim()
@@ -67,13 +60,6 @@ export function resolveClientPort(
     return proto === 'tcp' ? settings.tcpPort : settings.udpPort;
   }
   return client.port;
-}
-
-export function getNextAvailablePort(clients: FarzadClient[], settings: PanelSettings): number {
-  const used = new Set(clients.map((c) => c.port));
-  let p = settings.tunnelPortRangeStart || 1196;
-  while (used.has(p)) p += 1;
-  return p;
 }
 
 export function getRemainingInfo(expiresAt: string | null): {
@@ -298,6 +284,7 @@ export async function downloadClientOvpnOrZip(
 ): Promise<void> {
   const safeName = sanitizeName(client.name) || 'client';
   if (client.protocol === 'both') {
+    const { default: JSZip } = await import('jszip');
     const zip = new JSZip();
     zip.file(
       `${safeName}-udp.ovpn`,
@@ -337,6 +324,7 @@ export async function downloadClientOvpnOrZip(
 }
 
 export async function downloadBackupZip(state: FarzadState): Promise<void> {
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   zip.file('farzad-backup.json', JSON.stringify(state, null, 2));
   if (state.sharedCerts.caCert.trim()) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   Activity,
   Archive,
@@ -37,7 +37,7 @@ import {
   saveFarzadState,
   saveSessionUser,
 } from './lib/farzadStorage';
-import { getNextAvailablePort, sanitizeName } from './lib/farzadGenerators';
+import { getNextAvailablePort, sanitizeName } from './lib/farzadUtils';
 import { randomPassword, randomPin, randomToken } from './lib/crypto';
 import {
   apiFetchClients,
@@ -53,17 +53,39 @@ import {
   setApiToken,
 } from './lib/api';
 import { LoginView } from './components/LoginView';
-import { DashboardView } from './components/DashboardView';
-import { NetworkUsageView } from './components/NetworkUsageView';
-import { UserUsageView } from './components/UserUsageView';
-import { ClientsView, RenewPayload } from './components/ClientsView';
-import { ClientFormModal } from './components/ClientFormModal';
-import { SubPortalView } from './components/SubPortalView';
-import { NodesView } from './components/NodesView';
-import { BackupView } from './components/BackupView';
-import { AdvancedView } from './components/AdvancedView';
-import { DonateView } from './components/DonateView';
 import { SignatureFooter } from './components/SignatureFooter';
+import type { RenewPayload } from './components/ClientsView';
+
+const DashboardView = lazy(() =>
+  import('./components/DashboardView').then((m) => ({ default: m.DashboardView })),
+);
+const NetworkUsageView = lazy(() =>
+  import('./components/NetworkUsageView').then((m) => ({ default: m.NetworkUsageView })),
+);
+const UserUsageView = lazy(() =>
+  import('./components/UserUsageView').then((m) => ({ default: m.UserUsageView })),
+);
+const ClientsView = lazy(() =>
+  import('./components/ClientsView').then((m) => ({ default: m.ClientsView })),
+);
+const ClientFormModal = lazy(() =>
+  import('./components/ClientFormModal').then((m) => ({ default: m.ClientFormModal })),
+);
+const SubPortalView = lazy(() =>
+  import('./components/SubPortalView').then((m) => ({ default: m.SubPortalView })),
+);
+const NodesView = lazy(() =>
+  import('./components/NodesView').then((m) => ({ default: m.NodesView })),
+);
+const BackupView = lazy(() =>
+  import('./components/BackupView').then((m) => ({ default: m.BackupView })),
+);
+const AdvancedView = lazy(() =>
+  import('./components/AdvancedView').then((m) => ({ default: m.AdvancedView })),
+);
+const DonateView = lazy(() =>
+  import('./components/DonateView').then((m) => ({ default: m.DonateView })),
+);
 
 function computeExpiresAt(value: number, unit: DurationUnit, baseMs?: number): string | null {
   if (!value || value <= 0) return null;
@@ -346,20 +368,28 @@ export default function App() {
       );
     }
     return (
-      <SubPortalView
-        client={directSubClient}
-        settings={settings}
-        nodes={nodes}
-        sharedCerts={sharedCerts}
-        serverMode={serverMode}
-        isDirectSubRoute
-        onRefresh={() => loadDirectSub(directSubToken, serverMode, clients)}
-        lang={lang}
-        theme={theme}
-        onToggleLang={toggleLang}
-        onToggleTheme={toggleTheme}
-        onBack={() => {}}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex items-center justify-center text-sm font-mono">
+            Farzad Panel...
+          </div>
+        }
+      >
+        <SubPortalView
+          client={directSubClient}
+          settings={settings}
+          nodes={nodes}
+          sharedCerts={sharedCerts}
+          serverMode={serverMode}
+          isDirectSubRoute
+          onRefresh={() => loadDirectSub(directSubToken, serverMode, clients)}
+          lang={lang}
+          theme={theme}
+          onToggleLang={toggleLang}
+          onToggleTheme={toggleTheme}
+          onBack={() => {}}
+        />
+      </Suspense>
     );
   }
 
@@ -369,19 +399,27 @@ export default function App() {
     : null;
   if (portalClient) {
     return (
-      <SubPortalView
-        client={portalClient}
-        settings={settings}
-        nodes={nodes}
-        sharedCerts={sharedCerts}
-        serverMode={serverMode}
-        onRefresh={serverMode ? hydrateFromServer : undefined}
-        lang={lang}
-        theme={theme}
-        onToggleLang={toggleLang}
-        onToggleTheme={toggleTheme}
-        onBack={() => setPortalClientUid(null)}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex items-center justify-center text-sm font-mono">
+            Farzad Panel...
+          </div>
+        }
+      >
+        <SubPortalView
+          client={portalClient}
+          settings={settings}
+          nodes={nodes}
+          sharedCerts={sharedCerts}
+          serverMode={serverMode}
+          onRefresh={serverMode ? hydrateFromServer : undefined}
+          lang={lang}
+          theme={theme}
+          onToggleLang={toggleLang}
+          onToggleTheme={toggleTheme}
+          onBack={() => setPortalClientUid(null)}
+        />
+      </Suspense>
     );
   }
 
@@ -1031,6 +1069,13 @@ export default function App() {
         {/* Page Content */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           <div key={activeNav} className="animate-page-in">
+          <Suspense
+            fallback={
+              <div className="py-20 text-center text-xs font-mono text-slate-500 dark:text-[#9FB0CC]">
+                ...
+              </div>
+            }
+          >
           {activeNav === 'dashboard' && (
             <DashboardView
               clients={clients}
@@ -1148,6 +1193,7 @@ export default function App() {
           )}
 
           {activeNav === 'donate' && <DonateView lang={lang} />}
+          </Suspense>
           </div>
         </main>
 
@@ -1155,23 +1201,27 @@ export default function App() {
       </div>
 
       {/* Create/Edit Client Modal */}
-      <ClientFormModal
-        open={modalOpen}
-        editingClient={editingClient}
-        clients={clients}
-        nodes={nodes}
-        plans={plans}
-        settings={settings}
-        lang={lang}
-        onClose={() => {
-          setModalOpen(false);
-          setEditingClient(null);
-        }}
-        onAddPlan={handleAddPlan}
-        onDeletePlan={handleDeletePlan}
-        onSave={handleSaveClient}
-        onResetUsage={handleResetUsage}
-      />
+      {modalOpen && (
+        <Suspense fallback={null}>
+          <ClientFormModal
+            open={modalOpen}
+            editingClient={editingClient}
+            clients={clients}
+            nodes={nodes}
+            plans={plans}
+            settings={settings}
+            lang={lang}
+            onClose={() => {
+              setModalOpen(false);
+              setEditingClient(null);
+            }}
+            onAddPlan={handleAddPlan}
+            onDeletePlan={handleDeletePlan}
+            onSave={handleSaveClient}
+            onResetUsage={handleResetUsage}
+          />
+        </Suspense>
+      )}
 
       {toast && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-[#0E1626] dark:bg-[#3DD6C3] text-white dark:text-[#072320] text-xs font-semibold shadow-xl animate-toast-in pointer-events-none whitespace-nowrap">
