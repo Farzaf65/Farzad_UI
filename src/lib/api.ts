@@ -81,8 +81,10 @@ export function setApiToken(token: string | null): void {
 }
 
 export async function probeServerHealth(): Promise<ServerHealth | null> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 5000);
   try {
-    const res = await fetch('/api/health', { cache: 'no-store' });
+    const res = await fetch('/api/health', { cache: 'no-store', signal: controller.signal });
     if (!res.ok) return null;
     const data = (await res.json()) as Partial<ServerHealth>;
     if (data?.status === 'ok' && data?.panel === 'Farzad') {
@@ -91,6 +93,8 @@ export async function probeServerHealth(): Promise<ServerHealth | null> {
     return null;
   } catch {
     return null;
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 

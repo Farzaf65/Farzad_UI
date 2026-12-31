@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {
   ClientProtocol,
+  DEFAULT_SETTINGS,
   DurationUnit,
   FarzadAdmin,
   FarzadClient,
@@ -188,7 +189,31 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadFarzadState(), probeServerHealth()]).then(async ([loaded, health]) => {
+    const buildFallbackState = (): FarzadState => ({
+      admins: [],
+      settings: { ...DEFAULT_SETTINGS },
+      nodes: [],
+      clients: [],
+      plans: [],
+      sharedCerts: { caCert: '', tlsKey: '' },
+      lang: 'fa',
+      theme: 'dark',
+      updatedAt: new Date().toISOString(),
+    });
+
+    (async () => {
+      let loaded: FarzadState;
+      try {
+        loaded = await loadFarzadState();
+      } catch {
+        loaded = buildFallbackState();
+      }
+      let health = null;
+      try {
+        health = await probeServerHealth();
+      } catch {
+        health = null;
+      }
       if (!active) return;
       const isServer = Boolean(health);
       if (health) {
@@ -227,6 +252,8 @@ export default function App() {
       if (active && directSubToken) {
         await loadDirectSub(directSubToken, isServer, loaded.clients);
       }
+    })().catch(() => {
+      if (active) setState(buildFallbackState());
     });
     return () => {
       active = false;

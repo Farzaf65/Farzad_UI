@@ -3,6 +3,7 @@ import json
 import os
 import secrets
 import shutil
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -77,10 +78,15 @@ COUNTRY_FA_MAP = {
 }
 
 
-def lookup_geoip(ip: str, use_cache: bool = True) -> dict:
+_geoip_inflight: set[str] = set()
+_geoip_lock = threading.Lock()
+
+
+def lookup_geoip(ip: str, use_cache: bool = True, allow_remote: bool = True) -> dict:
     clean_ip = (ip or "").strip()
+    empty = {"ip": clean_ip, "country_code": "", "country_name_en": "", "country_name_fa": "", "city": "", "isp": ""}
     if not clean_ip:
-        return {"ip": "", "country_code": "", "country_name_en": "", "country_name_fa": "", "city": "", "isp": ""}
+        return empty
 
     cache_key = f"geoip_cache_{clean_ip}"
     if use_cache:
@@ -94,20 +100,28 @@ def lookup_geoip(ip: str, use_cache: bool = True) -> dict:
         except Exception:
             pass
 
-    result = {
-        "ip": clean_ip,
-        "country_code": "",
-        "country_name_en": "",
-        "country_name_fa": "",
-        "city": "",
-        "isp": "",
-    }
+    if not allow_remote:
+        with _geoip_lock:
+            if clean_ip not in _geoip_inflight:
+                _geoip_inflight.add(clean_ip)
+
+                def _bg() -> None:
+                    try:
+                        lookup_geoip(clean_ip, use_cache=False, allow_remote=True)
+                    finally:
+                        with _geoip_lock:
+                            _geoip_inflight.discard(clean_ip)
+
+                threading.Thread(target=_bg, daemon=True).start()
+        return empty
+
+    result = empty
     try:
         req = urllib.request.Request(
             f"https://ipwho.is/{clean_ip}",
             headers={"User-Agent": "FarzadPanel/1.0"},
         )
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        with urllib.request.urlopen(req, timeout=3) as resp:
             data = json.loads(resp.read().decode("utf-8", errors="ignore"))
         if data.get("success"):
             code = str(data.get("country_code") or "").upper()
@@ -394,7 +408,7 @@ class SettingsUpdateIn(BaseModel):
 @app.get("/api/health")
 def health():
     host = os.environ.get("HOST", "").strip()
-    geo = lookup_geoip(host) if host else {}
+    geo = lookup_geoip(host, allow_remote=False) if host else {}
     settings = get_settings_map()
     return {
         "status": "ok",
@@ -843,10 +857,19 @@ if (WEB_DIR / "index.html").exists():
 
     @app.get("/{full_path:path}")
     def serve_spa(full_path: str):
-        candidate = WEB_DIR / full_path
-        if full_path and candidate.is_file():
-            return FileResponse(str(candidate))
-        return FileResponse(str(WEB_DIR / "index.html"))
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="API endpoint not found")
+        if full_path.startswith("assets/"):
+            raise HTTPException(status_code=404, detail="Asset not found")
+        if full_path:
+            try:
+                web_root = WEB_DIR.resolve()
+                candidate = (WEB_DIR / full_path).resolve()
+                if str(candidate).startswith(str(web_root)) and candidate.is_file():
+                    return FileResponse(str(candidate))
+            except Exception:
+                pass
+        return FileResponse(str(WEB_DIR / "index.html"), headers={"Cache-Control": "no-cache"})
 else:
     @app.get("/", response_class=HTMLResponse)
     def root():
