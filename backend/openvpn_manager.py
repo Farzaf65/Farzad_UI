@@ -101,7 +101,9 @@ def build_ovpn(client: dict, proto: str, settings: dict) -> str:
         raise ValueError("Server IP or domain is not configured.")
     port = int(settings.get("tcp_port", 8443) if proto == "tcp" else settings.get("udp_port", 1194))
     dns1 = (client.get("primary_dns") or settings.get("dns") or "1.1.1.1").strip()
-    dns2 = (client.get("secondary_dns") or "").strip()
+    dns2 = (client.get("secondary_dns") or settings.get("secondary_dns") or "").strip()
+    if not dns2:
+        dns2 = "8.8.8.8" if dns1 != "8.8.8.8" else "1.1.1.1"
     cipher = settings.get("cipher", "AES-256-GCM")
     auth = settings.get("auth", "SHA256")
     tls_mode = settings.get("tls_mode", "tls-crypt")
@@ -139,35 +141,39 @@ def build_ovpn(client: dict, proto: str, settings: dict) -> str:
     if missing:
         raise ValueError(f"Missing OpenVPN PKI files: {', '.join(missing)}")
 
-    # Note: certificate-based auth is active in server udp.conf/tcp.conf,
-    # so we intentionally omit `auth-user-pass` to avoid login failures in OpenVPN Connect.
+    # Certificate-based auth matches server udp.conf/tcp.conf cleanly across
+    # OpenVPN Connect (Android/iOS/Windows/macOS) and OpenVPN 2.6+ CLI clients.
+    proto_client = "tcp-client" if proto == "tcp" else "udp"
     lines = [
         f"# Farzad Panel — {cn} ({proto.upper()})",
         "# Channel: @last_circle_king",
         "client",
         "dev tun",
-        f"proto {proto}",
+        f"proto {proto_client}",
         f"remote {endpoint} {port}",
         "resolv-retry infinite",
         "nobind",
         "persist-key",
         "persist-tun",
         "remote-cert-tls server",
+        "redirect-gateway def1 bypass-dhcp",
+        "auth-nocache",
     ]
     if dns1:
         lines.append(f"dhcp-option DNS {dns1}")
-    if dns2:
+    if dns2 and dns2 != dns1:
         lines.append(f"dhcp-option DNS {dns2}")
     lines.extend([
         f"cipher {cipher}",
-        f"data-ciphers {cipher}:AES-128-GCM",
+        f"data-ciphers {cipher}:AES-128-GCM:CHACHA20-POLY1305",
         f"auth {auth}",
         "ignore-unknown-option block-outside-dns",
         "setenv opt block-outside-dns",
         "tun-mtu 1420",
+        "mssfix 1360",
     ])
     if proto == "udp":
-        lines.append("mssfix 1380")
+        lines.append("explicit-exit-notify")
     if tls_mode == "tls-auth":
         lines.append("key-direction 1")
     lines.extend([

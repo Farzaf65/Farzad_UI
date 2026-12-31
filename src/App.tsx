@@ -300,6 +300,23 @@ export default function App() {
     };
   }, [serverMode, currentUser]);
 
+  // Silently preload tab chunks after sign-in so menu switches are instant with zero blank flash
+  useEffect(() => {
+    if (!currentUser) return;
+    const timer = window.setTimeout(() => {
+      void import('./components/DashboardView');
+      void import('./components/ClientsView');
+      void import('./components/ClientFormModal');
+      void import('./components/NodesView');
+      void import('./components/NetworkUsageView');
+      void import('./components/UserUsageView');
+      void import('./components/BackupView');
+      void import('./components/AdvancedView');
+      void import('./components/DonateView');
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [currentUser]);
+
   useEffect(() => {
     if (!state) return;
     saveFarzadState(state);
@@ -1069,13 +1086,7 @@ export default function App() {
         {/* Page Content */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           <div key={activeNav} className="animate-page-in">
-          <Suspense
-            fallback={
-              <div className="py-20 text-center text-xs font-mono text-slate-500 dark:text-[#9FB0CC]">
-                ...
-              </div>
-            }
-          >
+          <Suspense fallback={<div className="min-h-[240px]" />}>
           {activeNav === 'dashboard' && (
             <DashboardView
               clients={clients}

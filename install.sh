@@ -144,6 +144,10 @@ if [[ ! -f /etc/openvpn/server/ca.crt ]]; then
   openvpn --genkey secret /etc/openvpn/server/tc.key
 fi
 
+BACKUP_DNS="8.8.8.8"
+[[ "$CLIENT_DNS" == "8.8.8.8" ]] && BACKUP_DNS="1.1.1.1"
+chmod 644 /etc/openvpn/server/ca.crt /etc/openvpn/server/server.crt /etc/openvpn/server/crl.pem 2>/dev/null || true
+
 cat > /etc/openvpn/server/udp.conf <<EOF
 port ${UDP_PORT}
 proto udp
@@ -163,16 +167,17 @@ ifconfig-pool-persist /var/log/openvpn/ipp-udp.txt
 client-config-dir /etc/openvpn/ccd
 push "redirect-gateway def1 bypass-dhcp"
 push "dhcp-option DNS ${CLIENT_DNS}"
+push "dhcp-option DNS ${BACKUP_DNS}"
 push "block-outside-dns"
 keepalive 10 120
 tls-crypt /etc/openvpn/server/tc.key
 cipher AES-256-GCM
-data-ciphers AES-256-GCM:AES-128-GCM
+data-ciphers AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305
 auth SHA256
 tls-version-min 1.2
 remote-cert-tls client
 tun-mtu 1420
-mssfix 1380
+mssfix 1360
 explicit-exit-notify 1
 status /var/log/openvpn/status-udp.log 5
 log-append /var/log/openvpn/openvpn-udp.log
@@ -198,44 +203,83 @@ ifconfig-pool-persist /var/log/openvpn/ipp-tcp.txt
 client-config-dir /etc/openvpn/ccd
 push "redirect-gateway def1 bypass-dhcp"
 push "dhcp-option DNS ${CLIENT_DNS}"
+push "dhcp-option DNS ${BACKUP_DNS}"
 push "block-outside-dns"
 keepalive 10 120
 tls-crypt /etc/openvpn/server/tc.key
 cipher AES-256-GCM
-data-ciphers AES-256-GCM:AES-128-GCM
+data-ciphers AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305
 auth SHA256
 tls-version-min 1.2
 remote-cert-tls client
 tun-mtu 1420
-mssfix 1380
+mssfix 1360
 status /var/log/openvpn/status-tcp.log 5
 log-append /var/log/openvpn/openvpn-tcp.log
 verb 3
 EOF
 
-# IP Forwarding, NAT & FORWARD rules (fixes connected-but-0-traffic on Ubuntu 24.04 / UFW)
-echo "net.ipv4.ip_forward=1" > /etc/sysctl.d/99-farzad.conf
-echo "net.ipv4.tcp_mtu_probing=1" >> /etc/sysctl.d/99-farzad.conf
-sysctl -w net.ipv4.ip_forward=1 >/dev/null || true
-sysctl -w net.ipv4.tcp_mtu_probing=1 >/dev/null || true
-sysctl --system >/dev/null || true
-IFACE="$(ip -4 route show default | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
-if [[ -n "$IFACE" ]]; then
+# Persistent forwarding, rp_filter=0, NAT MASQUERADE, FORWARD ACCEPT & TCPMSS clamping
+cat > /opt/farzad/farzad-nat.sh <<'NATSH'
+#!/usr/bin/env bash
+set -uo pipefail
+cat > /etc/sysctl.d/99-farzad.conf <<'SYSCTL'
+net.ipv4.ip_forward=1
+net.ipv4.conf.all.rp_filter=0
+net.ipv4.conf.default.rp_filter=0
+net.ipv4.tcp_mtu_probing=1
+SYSCTL
+sysctl -p /etc/sysctl.d/99-farzad.conf >/dev/null 2>&1 || true
+
+chmod 644 /etc/openvpn/server/ca.crt /etc/openvpn/server/server.crt /etc/openvpn/server/crl.pem 2>/dev/null || true
+
+IFACES="$(ip -4 route show default | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1)}}' | sort -u)"
+for IFACE in $IFACES; do
   iptables -w -t nat -C POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
-    iptables -w -t nat -A POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE
+    iptables -w -t nat -A POSTROUTING -s 10.8.0.0/24 -o "$IFACE" -j MASQUERADE || true
   iptables -w -t nat -C POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE 2>/dev/null || \
-    iptables -w -t nat -A POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE
+    iptables -w -t nat -A POSTROUTING -s 10.9.0.0/24 -o "$IFACE" -j MASQUERADE || true
   iptables -w -C FORWARD -i tun-udp -o "$IFACE" -j ACCEPT 2>/dev/null || \
-    iptables -w -I FORWARD 1 -i tun-udp -o "$IFACE" -j ACCEPT
+    iptables -w -I FORWARD 1 -i tun-udp -o "$IFACE" -j ACCEPT || true
   iptables -w -C FORWARD -i "$IFACE" -o tun-udp -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
-    iptables -w -I FORWARD 1 -i "$IFACE" -o tun-udp -m state --state RELATED,ESTABLISHED -j ACCEPT
+    iptables -w -I FORWARD 1 -i "$IFACE" -o tun-udp -m state --state RELATED,ESTABLISHED -j ACCEPT || true
   iptables -w -C FORWARD -i tun-tcp -o "$IFACE" -j ACCEPT 2>/dev/null || \
-    iptables -w -I FORWARD 1 -i tun-tcp -o "$IFACE" -j ACCEPT
+    iptables -w -I FORWARD 1 -i tun-tcp -o "$IFACE" -j ACCEPT || true
   iptables -w -C FORWARD -i "$IFACE" -o tun-tcp -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
-    iptables -w -I FORWARD 1 -i "$IFACE" -o tun-tcp -m state --state RELATED,ESTABLISHED -j ACCEPT
-fi
+    iptables -w -I FORWARD 1 -i "$IFACE" -o tun-tcp -m state --state RELATED,ESTABLISHED -j ACCEPT || true
+done
+
+iptables -w -t mangle -C FORWARD -o tun-udp -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || \
+  iptables -w -t mangle -A FORWARD -o tun-udp -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu || true
+iptables -w -t mangle -C FORWARD -i tun-udp -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || \
+  iptables -w -t mangle -A FORWARD -i tun-udp -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu || true
+iptables -w -t mangle -C FORWARD -o tun-tcp -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || \
+  iptables -w -t mangle -A FORWARD -o tun-tcp -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu || true
+iptables -w -t mangle -C FORWARD -i tun-tcp -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || \
+  iptables -w -t mangle -A FORWARD -i tun-tcp -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu || true
+NATSH
+chmod +x /opt/farzad/farzad-nat.sh
+
+cat > /etc/systemd/system/farzad-nat.service <<'NATUNIT'
+[Unit]
+Description=Farzad OpenVPN NAT and Forwarding Rules
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/farzad/farzad-nat.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+NATUNIT
+
+systemctl daemon-reload
+systemctl enable --now farzad-nat.service || /opt/farzad/farzad-nat.sh || true
 
 # Firewall rules (single panel port + OpenVPN UDP/TCP + forwarding)
+IFACE="$(ip -4 route show default | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
 if command -v ufw &>/dev/null; then
   if [[ -f /etc/default/ufw ]]; then
     sed -i 's/^DEFAULT_FORWARD_POLICY=.*/DEFAULT_FORWARD_POLICY="ACCEPT"/' /etc/default/ufw || true
