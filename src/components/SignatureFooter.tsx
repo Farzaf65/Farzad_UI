@@ -8,8 +8,8 @@ interface SignatureFooterProps {
 export function SignatureFooter({ lang, compact = false }: SignatureFooterProps) {
   return (
     <footer
-      className={`w-full text-center text-xs text-slate-500 dark:text-[#9FB0CC] select-none ${
-        compact ? 'py-4 px-4' : 'py-5 px-4 border-t border-slate-200/80 dark:border-[#233149]/70'
+      className={`w-full text-center text-xs text-slate-500 dark:text-[var(--fz-mut)] select-none ${
+        compact ? 'py-4 px-4' : 'py-5 px-4 border-t border-slate-200/80 dark:border-[var(--fz-line)]/70'
       }`}
     >
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 leading-relaxed">
@@ -18,7 +18,7 @@ export function SignatureFooter({ lang, compact = false }: SignatureFooterProps)
           href={FIXED_SIGNATURE.channelUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-mono text-slate-700 dark:text-[#E8EEF9] hover:text-teal-600 dark:hover:text-[#3DD6C3] transition-colors"
+          className="font-mono text-slate-700 dark:text-[var(--fz-text)] hover:text-teal-600 dark:hover:text-[var(--fz-acc)] transition-colors"
           dir="ltr"
         >
           {FIXED_SIGNATURE.channel}
@@ -29,7 +29,7 @@ export function SignatureFooter({ lang, compact = false }: SignatureFooterProps)
           href={FIXED_SIGNATURE.supports[0].url}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-mono text-slate-700 dark:text-[#E8EEF9] hover:text-teal-600 dark:hover:text-[#3DD6C3] transition-colors"
+          className="font-mono text-slate-700 dark:text-[var(--fz-text)] hover:text-teal-600 dark:hover:text-[var(--fz-acc)] transition-colors"
           dir="ltr"
         >
           {FIXED_SIGNATURE.supports[0].handle}
@@ -39,7 +39,7 @@ export function SignatureFooter({ lang, compact = false }: SignatureFooterProps)
           href={FIXED_SIGNATURE.supports[1].url}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-mono text-slate-700 dark:text-[#E8EEF9] hover:text-teal-600 dark:hover:text-[#3DD6C3] transition-colors"
+          className="font-mono text-slate-700 dark:text-[var(--fz-text)] hover:text-teal-600 dark:hover:text-[var(--fz-acc)] transition-colors"
           dir="ltr"
         >
           {FIXED_SIGNATURE.supports[1].handle}

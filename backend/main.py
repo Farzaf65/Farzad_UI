@@ -816,13 +816,20 @@ def delete_node(node_id: str, _: str = Depends(get_current_admin)):
 @app.post("/api/nodes/register")
 def register_node(payload: NodeRegisterIn):
     with get_conn() as conn:
-        node = conn.execute("SELECT id FROM nodes WHERE token = ?", (payload.token,)).fetchone()
+        node = conn.execute("SELECT id, primary_ip FROM nodes WHERE token = ?", (payload.token,)).fetchone()
         if not node:
             raise HTTPException(status_code=403, detail="Invalid join token")
-        conn.execute(
-            "UPDATE nodes SET status = 'active', last_heartbeat = ? WHERE id = ?",
-            (utcnow(), node["id"]),
-        )
+        reported_ip = (payload.ip or "").strip()
+        if reported_ip and not node["primary_ip"]:
+            conn.execute(
+                "UPDATE nodes SET status = 'active', primary_ip = ?, last_heartbeat = ? WHERE id = ?",
+                (reported_ip, utcnow(), node["id"]),
+            )
+        else:
+            conn.execute(
+                "UPDATE nodes SET status = 'active', last_heartbeat = ? WHERE id = ?",
+                (utcnow(), node["id"]),
+            )
     return {"ok": True, "node_id": node["id"]}
 
 

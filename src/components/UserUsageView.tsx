@@ -14,10 +14,10 @@ export function UserUsageView({ clients, lang }: UserUsageViewProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#E8EEF9]">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[var(--fz-text)]">
           {lang === 'fa' ? 'مصرف کاربران' : 'User Usage'}
         </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-[#9FB0CC]">
+        <p className="mt-1 text-sm text-slate-500 dark:text-[var(--fz-mut)]">
           {lang === 'fa'
             ? 'آمار تفکیکی دانلود، آپلود، سهم مصرف و سرعت لحظه‌ای هر کاربر.'
             : 'Detailed download, upload, quota share, and live speed per user.'}
@@ -34,9 +34,9 @@ export function UserUsageView({ clients, lang }: UserUsageViewProps) {
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-4"
+            className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-4"
           >
-            <div className="text-xs text-slate-500 dark:text-[#9FB0CC]">{item.label}</div>
+            <div className="text-xs text-slate-500 dark:text-[var(--fz-mut)]">{item.label}</div>
             <div className="mt-2 text-xl font-bold font-mono tabular-nums" dir="ltr">
               {item.val}
             </div>
@@ -45,11 +45,11 @@ export function UserUsageView({ clients, lang }: UserUsageViewProps) {
       </div>
 
       {/* Per-user table */}
-      <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] overflow-hidden">
+      <section className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-xs text-slate-500 dark:text-[#9FB0CC] border-b border-slate-200 dark:border-[#233149] bg-slate-50/70 dark:bg-[#0E1626]">
+              <tr className="text-xs text-slate-500 dark:text-[var(--fz-mut)] border-b border-slate-200 dark:border-[var(--fz-line)] bg-slate-50/70 dark:bg-[var(--fz-side)]">
                 <th className="py-3 px-4 text-start font-medium">{lang === 'fa' ? 'کاربر' : 'User'}</th>
                 <th className="py-3 px-4 text-start font-medium">{lang === 'fa' ? 'IP داخلی' : 'Tunnel IP'}</th>
                 <th className="py-3 px-4 text-start font-medium">{lang === 'fa' ? 'دانلود / آپلود' : 'DL / UL'}</th>
@@ -59,22 +59,22 @@ export function UserUsageView({ clients, lang }: UserUsageViewProps) {
                 <th className="py-3 px-4 text-start font-medium">{lang === 'fa' ? 'سرعت لحظه‌ای' : 'Speed'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-[#233149]/70">
+            <tbody className="divide-y divide-slate-100 dark:divide-[var(--fz-line)]/70">
               {clients.map((c) => {
                 const used = c.downloadGb + c.uploadGb;
                 const share = totalAll > 0 ? Math.round((used / totalAll) * 100) : 0;
                 return (
-                  <tr key={c.uid} className="hover:bg-slate-50 dark:hover:bg-[#17233B]/50">
+                  <tr key={c.uid} className="hover:bg-slate-50 dark:hover:bg-[var(--fz-soft)]/50">
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2 font-semibold">
                         <span
                           className={`w-2 h-2 rounded-full ${
-                            c.online ? 'bg-teal-600 dark:bg-[#3DD6C3]' : 'bg-slate-400/60'
+                            c.online ? 'bg-teal-600 dark:bg-[var(--fz-acc)]' : 'bg-slate-400/60'
                           }`}
                         />
                         {c.displayName || c.name}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-[#9FB0CC] mt-0.5">
+                      <div className="text-[11px] text-slate-500 dark:text-[var(--fz-mut)] mt-0.5">
                         {c.online
                           ? lang === 'fa'
                             ? 'آنلاین'
@@ -98,16 +98,16 @@ export function UserUsageView({ clients, lang }: UserUsageViewProps) {
                     </td>
                     <td className="py-3.5 px-4 font-mono text-xs tabular-nums">
                       <div className="flex items-center gap-2">
-                        <div className="w-16 h-1.5 rounded-full bg-slate-100 dark:bg-[#0B1220] overflow-hidden">
+                        <div className="w-16 h-1.5 rounded-full bg-slate-100 dark:bg-[var(--fz-bg)] overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-teal-600 dark:bg-[#3DD6C3]"
+                            className="h-full rounded-full bg-teal-600 dark:bg-[var(--fz-acc)]"
                             style={{ width: `${share}%` }}
                           />
                         </div>
                         <span>{share}%</span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-teal-700 dark:text-[#3DD6C3]" dir="ltr">
+                    <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-teal-700 dark:text-[var(--fz-acc)]" dir="ltr">
                       {c.instantSpeedMbps.toFixed(1)} Mbps
                     </td>
                   </tr>

@@ -158,7 +158,7 @@ export function AdvancedView({
           <h1 className="text-2xl font-bold tracking-tight">
             {lang === 'fa' ? 'حساب کاربری و ادمین‌ها' : 'Account & Admins'}
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-[#9FB0CC]">
+          <p className="mt-1 text-sm text-slate-500 dark:text-[var(--fz-mut)]">
             {lang === 'fa'
               ? 'رمز عبور تمام ادمین‌ها به‌صورت هش‌شده (Salted SHA-256) ذخیره می‌شود.'
               : 'All admin passwords are stored as salted SHA-256 hashes.'}
@@ -167,13 +167,13 @@ export function AdvancedView({
 
         <form
           onSubmit={handleChangeOwnAccount}
-          className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 space-y-4"
+          className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-5 space-y-4"
         >
           <h2 className="text-base font-semibold">
             {lang === 'fa' ? 'تغییر نام کاربری و رمز عبور' : 'Change Username & Password'}
           </h2>
           <div>
-            <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+            <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
               {lang === 'fa' ? 'نام کاربری' : 'Username'}
             </label>
             <input
@@ -181,11 +181,11 @@ export function AdvancedView({
               dir="ltr"
               value={newUser}
               onChange={(e) => setNewUser(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono"
+              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono"
             />
           </div>
           <div>
-            <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+            <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
               {lang === 'fa' ? 'رمز عبور فعلی' : 'Current Password'}
             </label>
             <input
@@ -194,12 +194,12 @@ export function AdvancedView({
               required
               value={currentPass}
               onChange={(e) => setCurrentPass(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono"
+              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'رمز عبور جدید' : 'New Password'}
               </label>
               <input
@@ -207,11 +207,11 @@ export function AdvancedView({
                 dir="ltr"
                 value={newPass}
                 onChange={(e) => setNewPass(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'تکرار رمز جدید' : 'Confirm New Password'}
               </label>
               <input
@@ -219,32 +219,32 @@ export function AdvancedView({
                 dir="ltr"
                 value={confirmPass}
                 onChange={(e) => setConfirmPass(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono"
               />
             </div>
           </div>
 
           {acctErr && <p className="text-xs text-red-600 dark:text-red-400">{acctErr}</p>}
-          {acctMsg && <p className="text-xs text-teal-700 dark:text-[#3DD6C3]">{acctMsg}</p>}
+          {acctMsg && <p className="text-xs text-teal-700 dark:text-[var(--fz-acc)]">{acctMsg}</p>}
 
           <button
             type="submit"
-            className="h-10 px-5 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] font-semibold text-sm cursor-pointer"
+            className="h-10 px-5 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] font-semibold text-sm cursor-pointer"
           >
             {lang === 'fa' ? 'ذخیره تغییرات' : 'Update Account'}
           </button>
         </form>
 
-        <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 space-y-4">
+        <section className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-5 space-y-4">
           <h2 className="text-base font-semibold">
             {lang === 'fa' ? 'ادمین‌های اضافه' : 'Additional Admins'}
           </h2>
-          <div className="divide-y divide-slate-100 dark:divide-[#233149]/80">
+          <div className="divide-y divide-slate-100 dark:divide-[var(--fz-line)]/80">
             {admins.map((a) => (
               <div key={a.id} className="flex items-center justify-between py-2.5 text-sm">
                 <div className="flex items-center gap-2 font-mono" dir="ltr">
                   <span className="font-semibold">{a.username}</span>
-                  <span className="text-[11px] text-slate-500 dark:text-[#9FB0CC]">{a.role}</span>
+                  <span className="text-[11px] text-slate-500 dark:text-[var(--fz-mut)]">{a.role}</span>
                 </div>
                 {a.role !== 'owner' && (
                   <button
@@ -266,7 +266,7 @@ export function AdvancedView({
               value={extraUser}
               onChange={(e) => setExtraUser(e.target.value)}
               placeholder={lang === 'fa' ? 'نام کاربری' : 'Username'}
-              className="h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono"
+              className="h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono"
             />
             <input
               type="password"
@@ -274,11 +274,11 @@ export function AdvancedView({
               value={extraPass}
               onChange={(e) => setExtraPass(e.target.value)}
               placeholder={lang === 'fa' ? 'رمز عبور' : 'Password'}
-              className="h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono"
+              className="h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               {lang === 'fa' ? 'افزودن ادمین' : 'Add Admin'}
@@ -305,7 +305,7 @@ export function AdvancedView({
           <form onSubmit={handleSaveSettings} className="space-y-4">
             {/* IP vs Domain segmented switch */}
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'آدرس پنل و کانفیگ‌ها' : 'Panel & Config Address'}
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -314,8 +314,8 @@ export function AdvancedView({
                   onClick={() => setDraft((d) => ({ ...d, mode: 'ip' }))}
                   className={`h-11 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
                     draft.mode === 'ip'
-                      ? 'bg-[#3DD6C3] border-[#3DD6C3] text-[#072320]'
-                      : 'border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-slate-700 dark:text-[#E8EEF9]'
+                      ? 'bg-[var(--fz-acc)] border-[var(--fz-acc)] text-[var(--fz-on)]'
+                      : 'border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-slate-700 dark:text-[var(--fz-text)]'
                   }`}
                 >
                   IP
@@ -325,8 +325,8 @@ export function AdvancedView({
                   onClick={() => setDraft((d) => ({ ...d, mode: 'domain' }))}
                   className={`h-11 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
                     draft.mode === 'domain'
-                      ? 'bg-[#3DD6C3] border-[#3DD6C3] text-[#072320]'
-                      : 'border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-slate-700 dark:text-[#E8EEF9]'
+                      ? 'bg-[var(--fz-acc)] border-[var(--fz-acc)] text-[var(--fz-on)]'
+                      : 'border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-slate-700 dark:text-[var(--fz-text)]'
                   }`}
                 >
                   {lang === 'fa' ? 'دامنه' : 'Domain'}
@@ -336,7 +336,7 @@ export function AdvancedView({
 
             {draft.mode === 'domain' ? (
               <div>
-                <label className="block text-xs text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'دامنه (پروکسی Cloudflare خاموش)' : 'Domain (Cloudflare proxy OFF)'}
                 </label>
                 <input
@@ -344,12 +344,12 @@ export function AdvancedView({
                   dir="ltr"
                   value={draft.domain}
                   onChange={(e) => setDraft((d) => ({ ...d, domain: e.target.value }))}
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-sm font-mono"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-sm font-mono"
                 />
               </div>
             ) : (
               <div>
-                <label className="block text-xs text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'IP سرور (گواهی خودامضا)' : 'Server IP (self-signed TLS)'}
                 </label>
                 <input
@@ -357,14 +357,14 @@ export function AdvancedView({
                   dir="ltr"
                   value={draft.serverIp}
                   onChange={(e) => setDraft((d) => ({ ...d, serverIp: e.target.value }))}
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-sm font-mono"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-sm font-mono"
                 />
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'پورت پنل' : 'Panel Port'}
                 </label>
                 <input
@@ -372,11 +372,11 @@ export function AdvancedView({
                   dir="ltr"
                   value={draft.panelPort}
                   onChange={(e) => setDraft((d) => ({ ...d, panelPort: Number(e.target.value) || 8080 }))}
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-sm font-mono tabular-nums"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-sm font-mono tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'مسیر پنل' : 'Panel Path'}
                 </label>
                 <input
@@ -384,13 +384,13 @@ export function AdvancedView({
                   dir="ltr"
                   value={draft.panelPath}
                   onChange={(e) => setDraft((d) => ({ ...d, panelPath: e.target.value }))}
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-sm font-mono"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-sm font-mono"
                 />
               </div>
             </div>
 
             <div className="space-y-2.5">
-              <label className="block text-xs text-slate-600 dark:text-[#9FB0CC]">
+              <label className="block text-xs text-slate-600 dark:text-[var(--fz-mut)]">
                 {lang === 'fa' ? 'DNS پیش‌فرض (انتخاب از لیست یا دستی)' : 'Default DNS (preset or manual)'}
               </label>
               <select
@@ -406,7 +406,7 @@ export function AdvancedView({
                     }));
                   }
                 }}
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-xs font-mono"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-xs font-mono"
               >
                 {DNS_PRESETS.map((dns) => (
                   <option key={dns.id} value={dns.id}>
@@ -423,7 +423,7 @@ export function AdvancedView({
                   value={draft.dns}
                   onChange={(e) => setDraft((d) => ({ ...d, dns: e.target.value }))}
                   placeholder="Primary DNS"
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-sm font-mono"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-sm font-mono"
                 />
                 <input
                   type="text"
@@ -431,12 +431,12 @@ export function AdvancedView({
                   value={draft.secondaryDns}
                   onChange={(e) => setDraft((d) => ({ ...d, secondaryDns: e.target.value }))}
                   placeholder="Secondary DNS"
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-sm font-mono"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-sm font-mono"
                 />
               </div>
             </div>
             <div>
-              <label className="block text-xs text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'پورت پورتال کاربران' : 'User Portal Port'}
               </label>
               <input
@@ -444,12 +444,12 @@ export function AdvancedView({
                 dir="ltr"
                 value={draft.portalPort}
                 onChange={(e) => setDraft((d) => ({ ...d, portalPort: Number(e.target.value) || 8089 }))}
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-sm font-mono tabular-nums"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-sm font-mono tabular-nums"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa'
                   ? 'آدرس سراسری داخل فایل‌های .ovpn (اختیاری — مثلاً IP سرور ایران)'
                   : 'Global .ovpn Endpoint Override (optional, e.g. Iran relay IP)'}
@@ -460,12 +460,12 @@ export function AdvancedView({
                 value={draft.globalOvpnAddress}
                 onChange={(e) => setDraft((d) => ({ ...d, globalOvpnAddress: e.target.value }))}
                 placeholder="198.51.100.5"
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-sm font-mono"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-sm font-mono"
               />
             </div>
 
             {/* Shared vs per-port comparison */}
-            <div className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-4 space-y-2.5">
+            <div className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-4 space-y-2.5">
               <label className="flex items-center justify-between gap-3 cursor-pointer">
                 <span className="text-sm font-semibold">
                   {lang === 'fa'
@@ -476,10 +476,10 @@ export function AdvancedView({
                   type="checkbox"
                   checked={draft.sharedPortMode}
                   onChange={(e) => setDraft((d) => ({ ...d, sharedPortMode: e.target.checked }))}
-                  className="w-4 h-4 accent-[#3DD6C3]"
+                  className="w-4 h-4 accent-[var(--fz-acc)]"
                 />
               </label>
-              <p className="text-xs text-slate-500 dark:text-[#9FB0CC] leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-[var(--fz-mut)] leading-relaxed">
                 {lang === 'fa'
                   ? 'سرویس مشترک به‌طور محسوسی رم و CPU کمتری مصرف می‌کند (حدود ۳۰–۵۰ مگابایت کل در برابر ۲۰–۳۰ مگابایت به ازای هر کاربر/پورت در حالت مجزا) و برای تانل BackPack هم بسیار ساده‌تر است. محدودیت هر کاربر با ccd + tc/iptables اعمال می‌شود.'
                   : 'Shared mode uses far less RAM/CPU (~30–50 MB total vs ~20–30 MB per user instance) and simplifies BackPack port forwarding. Limits are enforced via ccd + tc/iptables.'}
@@ -496,7 +496,7 @@ export function AdvancedView({
                   twoFactorSecret: d.twoFactorSecret || randomBase32(16),
                 }))
               }
-              className="w-full h-11 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-sm font-semibold cursor-pointer hover:border-teal-500/60 dark:hover:border-[#3DD6C3]/60"
+              className="w-full h-11 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-sm font-semibold cursor-pointer hover:border-teal-500/60 dark:hover:border-[var(--fz-acc)]/60"
             >
               {lang === 'fa'
                 ? `ورود دومرحله‌ای: ${draft.twoFactorEnabled ? 'روشن' : 'خاموش'}`
@@ -505,23 +505,23 @@ export function AdvancedView({
 
             <div className="smooth-collapse" data-open={draft.twoFactorEnabled}>
               <div>
-                <div className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-4 flex flex-col sm:flex-row items-center gap-4">
+                <div className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-4 flex flex-col sm:flex-row items-center gap-4">
                   <div className="p-2.5 rounded-xl bg-white border border-slate-200 shrink-0">
                     <QRCodeSVG value={otpAuthUri} size={112} />
                   </div>
                   <div className="text-xs space-y-2 min-w-0 flex-1">
                     <div className="font-semibold flex items-center gap-1.5">
-                      <KeyRound className="w-3.5 h-3.5 text-teal-600 dark:text-[#3DD6C3]" />
+                      <KeyRound className="w-3.5 h-3.5 text-teal-600 dark:text-[var(--fz-acc)]" />
                       {lang === 'fa' ? 'اسکن در Google Authenticator / Authy' : 'Scan with Authenticator App'}
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-[#9FB0CC] leading-relaxed">
+                    <p className="text-[11px] text-slate-500 dark:text-[var(--fz-mut)] leading-relaxed">
                       {lang === 'fa'
                         ? 'نیازی به ترمینال نیست: فقط QR را با گوشی اسکن کنید و هنگام ورود، کد ۶ رقمی برنامه را بزنید. ترمینال (farzad گزینه ۷) فقط وقتی گوشی گم شود کاربرد دارد.'
                         : 'No terminal needed: scan this QR code on your phone and enter the 6-digit code at login. Use farzad -> 7 only if you lose your phone.'}
                     </p>
                     <div className="flex items-center gap-2">
                       <div
-                        className="flex-1 font-mono text-[11px] bg-slate-50 dark:bg-[#0B1220] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#233149] break-all"
+                        className="flex-1 font-mono text-[11px] bg-slate-50 dark:bg-[var(--fz-bg)] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[var(--fz-line)] break-all"
                         dir="ltr"
                       >
                         {draft.twoFactorSecret}
@@ -529,10 +529,10 @@ export function AdvancedView({
                       <button
                         type="button"
                         onClick={() => handleCopy('2fa-secret', draft.twoFactorSecret)}
-                        className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#233149] text-[11px] font-medium hover:border-teal-500/60 dark:hover:border-[#3DD6C3]/60 shrink-0 cursor-pointer"
+                        className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[var(--fz-line)] text-[11px] font-medium hover:border-teal-500/60 dark:hover:border-[var(--fz-acc)]/60 shrink-0 cursor-pointer"
                       >
                         {copiedKey === '2fa-secret' ? (
-                          <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[#3DD6C3]" />
+                          <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[var(--fz-acc)]" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -548,7 +548,7 @@ export function AdvancedView({
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="h-11 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="h-11 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
                 {theme === 'dark'
@@ -562,7 +562,7 @@ export function AdvancedView({
               <button
                 type="button"
                 onClick={onToggleLang}
-                className="h-11 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-sm font-medium cursor-pointer"
+                className="h-11 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-sm font-medium cursor-pointer"
               >
                 {lang === 'fa' ? 'فارسی' : 'English'}
               </button>
@@ -570,12 +570,12 @@ export function AdvancedView({
 
             <button
               type="submit"
-              className="w-full h-11 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] font-bold text-sm transition-colors cursor-pointer"
+              className="w-full h-11 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] font-bold text-sm transition-colors cursor-pointer"
             >
               {lang === 'fa' ? 'ذخیره' : 'Save'}
             </button>
             {saveNote && (
-              <p className="text-center text-xs text-teal-700 dark:text-[#3DD6C3]">{saveNote}</p>
+              <p className="text-center text-xs text-teal-700 dark:text-[var(--fz-acc)]">{saveNote}</p>
             )}
           </form>
         </div>
@@ -607,14 +607,14 @@ export function AdvancedView({
           <h1 className="text-2xl font-bold tracking-tight">
             {lang === 'fa' ? 'پروکسی و سرور خروجی' : 'Proxy & Exit Routing'}
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-[#9FB0CC]">
+          <p className="mt-1 text-sm text-slate-500 dark:text-[var(--fz-mut)]">
             {lang === 'fa'
               ? 'فقط ترافیک TCP از پروکسی/خروجی عبور می‌کند؛ UDP (تماس، بازی، DNS) مستقیم می‌ماند.'
               : 'Only TCP traffic routes through SOCKS5/HTTP exits; UDP stays direct.'}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 space-y-4">
+        <div className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-5 space-y-4">
           <label className="flex items-center justify-between text-sm font-semibold cursor-pointer">
             <span>{lang === 'fa' ? 'فعال‌سازی خروجی پروکسی' : 'Enable Proxy Exit'}</span>
             <input
@@ -623,12 +623,12 @@ export function AdvancedView({
               onChange={(e) =>
                 setDraft((d) => ({ ...d, proxy: { ...d.proxy, enabled: e.target.checked } }))
               }
-              className="w-4 h-4 accent-[#3DD6C3]"
+              className="w-4 h-4 accent-[var(--fz-acc)]"
             />
           </label>
 
           <div>
-            <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+            <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
               {lang === 'fa' ? 'لیست پروکسی (هر خط یک مورد)' : 'Proxy List (one per line)'}
             </label>
             <textarea
@@ -639,13 +639,13 @@ export function AdvancedView({
                 setDraft((d) => ({ ...d, proxy: { ...d.proxy, proxyList: e.target.value } }))
               }
               placeholder="socks5://user:pass@1.2.3.4:1080"
-              className="w-full p-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-xs font-mono"
+              className="w-full p-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-xs font-mono"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'چرخش (Rotation)' : 'Rotation Mode'}
               </label>
               <select
@@ -656,7 +656,7 @@ export function AdvancedView({
                     proxy: { ...d.proxy, rotation: e.target.value as PanelSettings['proxy']['rotation'] },
                   }))
                 }
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm"
               >
                 <option value="per-user">{lang === 'fa' ? 'به ازای هر کاربر' : 'Per User'}</option>
                 <option value="failover">{lang === 'fa' ? 'جایگزین خودکار (Failover)' : 'Failover'}</option>
@@ -664,7 +664,7 @@ export function AdvancedView({
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'بررسی سلامت (ثانیه)' : 'Health Check (sec)'}
               </label>
               <input
@@ -677,7 +677,7 @@ export function AdvancedView({
                     proxy: { ...d.proxy, exitHealthCheckSec: Number(e.target.value) || 30 },
                   }))
                 }
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono tabular-nums"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono tabular-nums"
               />
             </div>
           </div>
@@ -690,7 +690,7 @@ export function AdvancedView({
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, proxy: { ...d.proxy, blockQuic: e.target.checked } }))
                 }
-                className="w-4 h-4 accent-[#3DD6C3]"
+                className="w-4 h-4 accent-[var(--fz-acc)]"
               />
               {lang === 'fa' ? 'مسدودسازی QUIC (UDP 443) برای عبور کامل مرورگر از TCP' : 'Block QUIC (UDP 443)'}
             </label>
@@ -701,7 +701,7 @@ export function AdvancedView({
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, proxy: { ...d.proxy, directFallback: e.target.checked } }))
                 }
-                className="w-4 h-4 accent-[#3DD6C3]"
+                className="w-4 h-4 accent-[var(--fz-acc)]"
               />
               {lang === 'fa' ? 'بازگشت خودکار به اتصال مستقیم در صورت قطعی پروکسی' : 'Direct fallback on failure'}
             </label>
@@ -711,7 +711,7 @@ export function AdvancedView({
             <button
               type="button"
               onClick={() => handleSaveSettings()}
-              className="h-10 px-5 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] text-sm font-semibold cursor-pointer"
+              className="h-10 px-5 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] text-sm font-semibold cursor-pointer"
             >
               {lang === 'fa' ? 'ذخیره' : 'Save'}
             </button>
@@ -728,12 +728,12 @@ export function AdvancedView({
                       : 'Enter at least one proxy first.',
                 )
               }
-              className="h-10 px-4 rounded-xl border border-slate-300 dark:border-[#233149] text-sm font-medium cursor-pointer"
+              className="h-10 px-4 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] text-sm font-medium cursor-pointer"
             >
               {lang === 'fa' ? 'تست همه' : 'Test All'}
             </button>
             {(saveNote || proxyTestMsg) && (
-              <span className="text-xs text-teal-700 dark:text-[#3DD6C3]">{saveNote || proxyTestMsg}</span>
+              <span className="text-xs text-teal-700 dark:text-[var(--fz-acc)]">{saveNote || proxyTestMsg}</span>
             )}
           </div>
         </div>
@@ -750,14 +750,14 @@ export function AdvancedView({
       <div className="max-w-2xl space-y-5">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">VLESS + Reality (TCP 443)</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-[#9FB0CC]">
+          <p className="mt-1 text-sm text-slate-500 dark:text-[var(--fz-mut)]">
             {lang === 'fa'
               ? 'ماژول آماده برای اضافه شدن بعد از تکمیل OpenVPN (پورت 443 آزاد نگه داشته شده است).'
               : 'Modular protocol slot ready for VLESS + Reality on TCP 443.'}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 space-y-4">
+        <div className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-5 space-y-4">
           <label className="flex items-center justify-between text-sm font-semibold cursor-pointer">
             <span>{lang === 'fa' ? 'فعال‌سازی ماژول VLESS + Reality' : 'Enable VLESS + Reality'}</span>
             <input
@@ -766,13 +766,13 @@ export function AdvancedView({
               onChange={(e) =>
                 setDraft((d) => ({ ...d, vless: { ...d.vless, enabled: e.target.checked } }))
               }
-              className="w-4 h-4 accent-[#3DD6C3]"
+              className="w-4 h-4 accent-[var(--fz-acc)]"
             />
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">Port</label>
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">Port</label>
               <input
                 type="number"
                 dir="ltr"
@@ -780,11 +780,11 @@ export function AdvancedView({
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, vless: { ...d.vless, port: Number(e.target.value) || 443 } }))
                 }
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono tabular-nums"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono tabular-nums"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">SNI</label>
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">SNI</label>
               <input
                 type="text"
                 dir="ltr"
@@ -792,11 +792,11 @@ export function AdvancedView({
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, vless: { ...d.vless, sni: e.target.value } }))
                 }
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">Public Key</label>
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">Public Key</label>
               <input
                 type="text"
                 dir="ltr"
@@ -804,11 +804,11 @@ export function AdvancedView({
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, vless: { ...d.vless, publicKey: e.target.value } }))
                 }
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-xs font-mono"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-xs font-mono"
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">Short ID</label>
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">Short ID</label>
               <input
                 type="text"
                 dir="ltr"
@@ -816,7 +816,7 @@ export function AdvancedView({
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, vless: { ...d.vless, shortId: e.target.value } }))
                 }
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono"
               />
             </div>
           </div>
@@ -824,15 +824,15 @@ export function AdvancedView({
           <button
             type="button"
             onClick={() => handleSaveSettings()}
-            className="h-10 px-5 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] text-sm font-semibold cursor-pointer"
+            className="h-10 px-5 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] text-sm font-semibold cursor-pointer"
           >
             {lang === 'fa' ? 'ذخیره تنظیمات VLESS' : 'Save VLESS Settings'}
           </button>
-          {saveNote && <span className="ms-3 text-xs text-teal-700 dark:text-[#3DD6C3]">{saveNote}</span>}
+          {saveNote && <span className="ms-3 text-xs text-teal-700 dark:text-[var(--fz-acc)]">{saveNote}</span>}
         </div>
 
         {selectedClient && (
-          <div className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 space-y-4">
+          <div className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">
                 {lang === 'fa' ? 'پیش‌نمایش لینک VLESS برای کاربر' : 'Preview VLESS Link'}
@@ -841,7 +841,7 @@ export function AdvancedView({
                 value={selectedClient.uid}
                 onChange={(e) => setVlessClientUid(e.target.value)}
                 dir="ltr"
-                className="h-9 px-3 rounded-lg border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-xs font-mono"
+                className="h-9 px-3 rounded-lg border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-xs font-mono"
               >
                 {clients.map((c) => (
                   <option key={c.uid} value={c.uid}>
@@ -856,13 +856,13 @@ export function AdvancedView({
                 <QRCodeSVG value={vlessUri} size={132} />
               </div>
               <div className="flex-1 min-w-0 space-y-2 w-full">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B1220] border border-slate-200 dark:border-[#233149] font-mono text-[11px] break-all" dir="ltr">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[var(--fz-bg)] border border-slate-200 dark:border-[var(--fz-line)] font-mono text-[11px] break-all" dir="ltr">
                   {vlessUri}
                 </div>
                 <button
                   type="button"
                   onClick={() => handleCopy('vless-uri', vlessUri)}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] text-xs font-semibold cursor-pointer"
                 >
                   {copiedKey === 'vless-uri' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedKey === 'vless-uri'

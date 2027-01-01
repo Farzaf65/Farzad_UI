@@ -327,7 +327,7 @@ export default function App() {
 
   if (!state) {
     return (
-      <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex items-center justify-center text-sm font-mono">
+      <div className="min-h-screen bg-[var(--fz-bg)] text-[var(--fz-text)] flex items-center justify-center text-sm font-mono">
         Farzad Panel...
       </div>
     );
@@ -367,18 +367,18 @@ export default function App() {
   if (directSubToken) {
     if (directSubLoading) {
       return (
-        <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex items-center justify-center text-sm font-mono">
+        <div className="min-h-screen bg-[var(--fz-bg)] text-[var(--fz-text)] flex items-center justify-center text-sm font-mono">
           {lang === 'fa' ? 'در حال بارگذاری اشتراک...' : 'Loading subscription...'}
         </div>
       );
     }
     if (directSubError || !directSubClient) {
       return (
-        <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex flex-col items-center justify-center gap-3 p-6 text-center">
+        <div className="min-h-screen bg-[var(--fz-bg)] text-[var(--fz-text)] flex flex-col items-center justify-center gap-3 p-6 text-center">
           <div className="text-lg font-bold text-red-400">
             {lang === 'fa' ? 'لینک اشتراک معتبر نیست یا حذف شده است.' : 'Invalid or expired subscription link.'}
           </div>
-          <p className="text-xs text-[#9FB0CC] font-mono" dir="ltr">
+          <p className="text-xs text-[var(--fz-mut)] font-mono" dir="ltr">
             {directSubError || ''}
           </p>
         </div>
@@ -387,7 +387,7 @@ export default function App() {
     return (
       <Suspense
         fallback={
-          <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex items-center justify-center text-sm font-mono">
+          <div className="min-h-screen bg-[var(--fz-bg)] text-[var(--fz-text)] flex items-center justify-center text-sm font-mono">
             Farzad Panel...
           </div>
         }
@@ -418,7 +418,7 @@ export default function App() {
     return (
       <Suspense
         fallback={
-          <div className="min-h-screen bg-[#0B1220] text-[#E8EEF9] flex items-center justify-center text-sm font-mono">
+          <div className="min-h-screen bg-[var(--fz-bg)] text-[var(--fz-text)] flex items-center justify-center text-sm font-mono">
             Farzad Panel...
           </div>
         }
@@ -883,20 +883,20 @@ export default function App() {
   };
 
   const sidebarContent = (
-    <div className="h-full flex flex-col bg-white dark:bg-[#0E1626] border-e border-slate-200 dark:border-[#233149]">
-      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-[#233149]">
+    <div className="h-full flex flex-col bg-white dark:bg-[var(--fz-side)] border-e border-slate-200 dark:border-[var(--fz-line)]">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-[var(--fz-line)]">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#3DD6C3] text-[#072320] font-extrabold flex items-center justify-center text-base">
+          <div className="w-8 h-8 rounded-lg bg-[var(--fz-acc)] text-[var(--fz-on)] font-extrabold flex items-center justify-center text-base">
             F
           </div>
-          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#E8EEF9]">
+          <span className="text-lg font-bold tracking-tight text-slate-900 dark:text-[var(--fz-text)]">
             Farzad
           </span>
         </div>
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(false)}
-          className="lg:hidden w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-[#9FB0CC] cursor-pointer"
+          className="lg:hidden w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-[var(--fz-mut)] cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -913,8 +913,8 @@ export default function App() {
               onClick={() => selectNav(item.key)}
               className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'bg-teal-50 dark:bg-[#3DD6C3]/15 text-teal-800 dark:text-[#3DD6C3]'
-                  : 'text-slate-600 dark:text-[#9FB0CC] hover:bg-slate-100 dark:hover:bg-[#17233B] hover:text-slate-900 dark:hover:text-[#E8EEF9]'
+                  ? 'bg-teal-50 dark:bg-[var(--fz-acc)]/15 text-teal-800 dark:text-[var(--fz-acc)]'
+                  : 'text-slate-600 dark:text-[var(--fz-mut)] hover:bg-slate-100 dark:hover:bg-[var(--fz-soft)] hover:text-slate-900 dark:hover:text-[var(--fz-text)]'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" />
@@ -930,8 +930,8 @@ export default function App() {
             onClick={() => setAdvExpanded((v) => !v)}
             className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
               isAdvActive
-                ? 'text-teal-800 dark:text-[#3DD6C3]'
-                : 'text-slate-600 dark:text-[#9FB0CC] hover:bg-slate-100 dark:hover:bg-[#17233B]'
+                ? 'text-teal-800 dark:text-[var(--fz-acc)]'
+                : 'text-slate-600 dark:text-[var(--fz-mut)] hover:bg-slate-100 dark:hover:bg-[var(--fz-soft)]'
             }`}
           >
             <span className="flex items-center gap-2.5 whitespace-nowrap">
@@ -945,7 +945,7 @@ export default function App() {
 
           <div className="smooth-collapse" data-open={advExpanded || isAdvActive}>
             <div>
-              <div className="mt-1 ms-4 ps-3 border-s border-slate-200 dark:border-[#233149] space-y-0.5 pb-1">
+              <div className="mt-1 ms-4 ps-3 border-s border-slate-200 dark:border-[var(--fz-line)] space-y-0.5 pb-1">
                 {advItems.map((sub) => {
                   const SubIcon = sub.icon;
                   const active = activeNav === sub.key;
@@ -956,8 +956,8 @@ export default function App() {
                       onClick={() => selectNav(sub.key)}
                       className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer ${
                         active
-                          ? 'bg-teal-50 dark:bg-[#3DD6C3]/15 text-teal-800 dark:text-[#3DD6C3]'
-                          : 'text-slate-500 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9] hover:bg-slate-100 dark:hover:bg-[#17233B]/70'
+                          ? 'bg-teal-50 dark:bg-[var(--fz-acc)]/15 text-teal-800 dark:text-[var(--fz-acc)]'
+                          : 'text-slate-500 dark:text-[var(--fz-mut)] hover:text-slate-900 dark:hover:text-[var(--fz-text)] hover:bg-slate-100 dark:hover:bg-[var(--fz-soft)]/70'
                       }`}
                     >
                       <SubIcon className="w-3.5 h-3.5 shrink-0" />
@@ -977,8 +977,8 @@ export default function App() {
             onClick={() => selectNav('donate')}
             className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
               activeNav === 'donate'
-                ? 'bg-teal-50 dark:bg-[#3DD6C3]/15 text-teal-800 dark:text-[#3DD6C3]'
-                : 'text-slate-600 dark:text-[#9FB0CC] hover:bg-slate-100 dark:hover:bg-[#17233B] hover:text-slate-900 dark:hover:text-[#E8EEF9]'
+                ? 'bg-teal-50 dark:bg-[var(--fz-acc)]/15 text-teal-800 dark:text-[var(--fz-acc)]'
+                : 'text-slate-600 dark:text-[var(--fz-mut)] hover:bg-slate-100 dark:hover:bg-[var(--fz-soft)] hover:text-slate-900 dark:hover:text-[var(--fz-text)]'
             }`}
           >
             <Heart className="w-4 h-4 shrink-0" />
@@ -988,23 +988,23 @@ export default function App() {
       </nav>
 
       {/* Bottom admin bar */}
-      <div className="p-3 border-t border-slate-200 dark:border-[#233149] space-y-2.5">
+      <div className="p-3 border-t border-slate-200 dark:border-[var(--fz-line)] space-y-2.5">
         <div className="flex items-center justify-between px-2">
-          <span className="text-xs font-mono font-semibold text-slate-800 dark:text-[#E8EEF9] truncate" dir="ltr">
+          <span className="text-xs font-mono font-semibold text-slate-800 dark:text-[var(--fz-text)] truncate" dir="ltr">
             {currentUser}
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={toggleLang}
-              className="h-7 px-2 rounded-md border border-slate-200 dark:border-[#233149] text-[11px] font-medium text-slate-600 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9] cursor-pointer"
+              className="h-7 px-2 rounded-md border border-slate-200 dark:border-[var(--fz-line)] text-[11px] font-medium text-slate-600 dark:text-[var(--fz-mut)] hover:text-slate-900 dark:hover:text-[var(--fz-text)] cursor-pointer"
             >
               {lang === 'fa' ? 'EN' : 'فا'}
             </button>
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-[#233149] text-slate-600 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9] cursor-pointer"
+              className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-[var(--fz-line)] text-slate-600 dark:text-[var(--fz-mut)] hover:text-slate-900 dark:hover:text-[var(--fz-text)] cursor-pointer"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
@@ -1015,7 +1015,7 @@ export default function App() {
         <button
           type="button"
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 h-9 rounded-xl border border-slate-200 dark:border-[#233149] text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 h-9 rounded-xl border border-slate-200 dark:border-[var(--fz-line)] text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           {lang === 'fa' ? 'خروج' : 'Logout'}
@@ -1025,7 +1025,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen w-full flex overflow-x-clip bg-[#F4F7FB] dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] transition-colors">
+    <div className="min-h-screen w-full flex overflow-x-clip bg-[#F4F7FB] dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] transition-colors">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -1046,20 +1046,20 @@ export default function App() {
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between gap-3 bg-white/90 dark:bg-[#0B1220]/90 backdrop-blur border-b border-slate-200 dark:border-[#233149]">
+        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 flex items-center justify-between gap-3 bg-white/90 dark:bg-[var(--fz-bg)]/90 backdrop-blur border-b border-slate-200 dark:border-[var(--fz-line)]">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#233149] text-slate-700 dark:text-[#E8EEF9] cursor-pointer"
+              className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[var(--fz-line)] text-slate-700 dark:text-[var(--fz-text)] cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="w-4 h-4" />
             </button>
-            <span className="text-sm font-semibold text-teal-700 dark:text-[#3DD6C3] lg:hidden">
+            <span className="text-sm font-semibold text-teal-700 dark:text-[var(--fz-acc)] lg:hidden">
               Farzad
             </span>
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-[#9FB0CC] truncate font-mono" dir="ltr">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-[var(--fz-mut)] truncate font-mono" dir="ltr">
               {settings.osLabel} · {settings.mode === 'domain' ? settings.domain : settings.serverIp}
             </span>
           </div>
@@ -1068,14 +1068,14 @@ export default function App() {
             <button
               type="button"
               onClick={toggleLang}
-              className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-medium text-slate-700 dark:text-[#E8EEF9] cursor-pointer whitespace-nowrap"
+              className="h-9 px-3 rounded-lg border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-xs font-medium text-slate-700 dark:text-[var(--fz-text)] cursor-pointer whitespace-nowrap"
             >
               {lang === 'fa' ? 'English' : 'فارسی'}
             </button>
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-slate-600 dark:text-[#9FB0CC] cursor-pointer"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-slate-600 dark:text-[var(--fz-mut)] cursor-pointer"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -1235,7 +1235,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-[#0E1626] dark:bg-[#3DD6C3] text-white dark:text-[#072320] text-xs font-semibold shadow-xl animate-toast-in pointer-events-none whitespace-nowrap">
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-[var(--fz-side)] dark:bg-[var(--fz-acc)] text-white dark:text-[var(--fz-on)] text-xs font-semibold shadow-xl animate-toast-in pointer-events-none whitespace-nowrap">
           {toast}
         </div>
       )}

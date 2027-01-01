@@ -362,7 +362,7 @@ export function generateNodeJoinCommand(settings: PanelSettings, node: FarzadNod
   const user = settings.githubUser.trim() || 'GITHUB_USER';
   const repo = settings.repoName.trim() || 'farzad-panel';
   const panelUrl = resolvePanelUrl(settings);
-  return `bash <(curl -sL https://raw.githubusercontent.com/${user}/${repo}/main/node.sh) --panel "${panelUrl}" --token ${node.token}`;
+  return `bash <(curl -sL https://raw.githubusercontent.com/${user}/${repo}/main/node.sh) --panel "${panelUrl}" --token ${node.token} --role ${node.role}`;
 }
 
 export function generateFarzadInstallSh(settings: PanelSettings): string {
@@ -795,6 +795,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Normalize trailing slash on PANEL_URL
+PANEL_URL="\${PANEL_URL%/}/"
+
 echo "Joining node (role: \${NODE_ROLE}) -> \${PANEL_URL}"
 mkdir -p /opt/farzad-node
 cat > /opt/farzad-node/agent.env <<EOF
@@ -813,7 +816,18 @@ elif command -v dnf &>/dev/null; then
   dnf install -y curl jq openvpn iptables firewalld
 fi
 
-echo "Node agent configured. Heartbeat ready at \${PANEL_URL}api/nodes/register"
+NODE_IP="$(curl -fsSL --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}' || true)"
+PAYLOAD="$(printf '{"token":"%s","ip":"%s"}' "$JOIN_TOKEN" "$NODE_IP")"
+REGISTER_URL="\${PANEL_URL}api/nodes/register"
+
+echo "Registering node with \${REGISTER_URL}..."
+RESP="$(curl -fsS --max-time 15 -X POST "$REGISTER_URL" -H "Content-Type: application/json" -d "$PAYLOAD" 2>&1 || true)"
+if echo "$RESP" | grep -q '"ok"[[:space:]]*:[[:space:]]*true'; then
+  echo "Node registered successfully! IP=\${NODE_IP}"
+else
+  echo "Warning: Could not auto-register with panel (\${REGISTER_URL})."
+  echo "Response: \${RESP}"
+fi
 `;
 }
 

@@ -21,7 +21,7 @@ function WalletIcon({ id }: { id: string }) {
     return (
       <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#26A17B] to-[#1A7A5D] flex items-center justify-center shrink-0 relative">
         <span className="text-white font-bold text-lg leading-none">₮</span>
-        <span className="w-4 h-4 rounded-full bg-[#EF0027] border-2 border-[#121B2E] absolute -bottom-0.5 -end-0.5" />
+        <span className="w-4 h-4 rounded-full bg-[#EF0027] border-2 border-[var(--fz-card)] absolute -bottom-0.5 -end-0.5" />
       </div>
     );
   }
@@ -38,13 +38,13 @@ function WalletIcon({ id }: { id: string }) {
     return (
       <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#26A17B] to-[#0098EA] flex items-center justify-center shrink-0 relative">
         <span className="text-white font-bold text-lg leading-none">₮</span>
-        <span className="w-4 h-4 rounded-full bg-[#0098EA] border-2 border-[#121B2E] absolute -bottom-0.5 -end-0.5" />
+        <span className="w-4 h-4 rounded-full bg-[#0098EA] border-2 border-[var(--fz-card)] absolute -bottom-0.5 -end-0.5" />
       </div>
     );
   }
   // NOT coin: clean white triangle emblem inside dark circle
   return (
-    <div className="w-11 h-11 rounded-full bg-black border border-[#233149] flex items-center justify-center shrink-0">
+    <div className="w-11 h-11 rounded-full bg-black border border-[var(--fz-line)] flex items-center justify-center shrink-0">
       <svg viewBox="0 0 24 24" className="w-6 h-6 fill-none stroke-white stroke-[2.2]" aria-hidden="true">
         <path d="M12 4L4.5 18h15L12 4zm0 0v14" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
@@ -67,10 +67,10 @@ export function DonateView({ lang }: DonateViewProps) {
   return (
     <div className="max-w-lg mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#E8EEF9]">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[var(--fz-text)]">
           {lang === 'fa' ? 'حمایت از Farzad' : 'Support Farzad'}
         </h1>
-        <p className="mt-1.5 text-sm text-slate-500 dark:text-[#9FB0CC]">
+        <p className="mt-1.5 text-sm text-slate-500 dark:text-[var(--fz-mut)]">
           {lang === 'fa'
             ? 'این پنل رایگان است؛ حمایت اختیاری است.'
             : 'This panel is free; donations are completely optional.'}
@@ -78,14 +78,14 @@ export function DonateView({ lang }: DonateViewProps) {
       </div>
 
       {/* Segmented switch */}
-      <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#0E1626]">
+      <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-side)]">
         <button
           type="button"
           onClick={() => setTab('rial')}
           className={`h-11 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'rial'
-              ? 'bg-[#3DD6C3] text-[#072320]'
-              : 'text-slate-600 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9]'
+              ? 'bg-[var(--fz-acc)] text-[var(--fz-on)]'
+              : 'text-slate-600 dark:text-[var(--fz-mut)] hover:text-slate-900 dark:hover:text-[var(--fz-text)]'
           }`}
         >
           {lang === 'fa' ? 'حمایت ریالی (تومان)' : 'Rial (Card)'}
@@ -95,8 +95,8 @@ export function DonateView({ lang }: DonateViewProps) {
           onClick={() => setTab('crypto')}
           className={`h-11 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
             tab === 'crypto'
-              ? 'bg-[#3DD6C3] text-[#072320]'
-              : 'text-slate-600 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9]'
+              ? 'bg-[var(--fz-acc)] text-[var(--fz-on)]'
+              : 'text-slate-600 dark:text-[var(--fz-mut)] hover:text-slate-900 dark:hover:text-[var(--fz-text)]'
           }`}
         >
           {lang === 'fa' ? 'حمایت کریپتو (ارز دیجیتال)' : 'Crypto Wallets'}
@@ -149,7 +149,7 @@ export function DonateView({ lang }: DonateViewProps) {
           <button
             type="button"
             onClick={() => handleCopy('card', DONATION_CARD.numberRaw)}
-            className="w-full h-12 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full h-12 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {copiedId === 'card' ? (
               <>
@@ -164,7 +164,7 @@ export function DonateView({ lang }: DonateViewProps) {
             )}
           </button>
 
-          <p className="text-center text-xs text-slate-500 dark:text-[#9FB0CC]">
+          <p className="text-center text-xs text-slate-500 dark:text-[var(--fz-mut)]">
             {lang === 'fa'
               ? `کارت‌به‌کارت به نام ${DONATION_CARD.holderFa}`
               : `Card-to-card transfer to ${DONATION_CARD.holderEn}`}
@@ -177,16 +177,16 @@ export function DonateView({ lang }: DonateViewProps) {
             return (
               <div
                 key={wallet.id}
-                className="rounded-2xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-4 space-y-3"
+                className="rounded-2xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-4 space-y-3"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <WalletIcon id={wallet.id} />
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-900 dark:text-[#E8EEF9]" dir="ltr">
+                      <div className="text-sm font-bold text-slate-900 dark:text-[var(--fz-text)]" dir="ltr">
                         {wallet.name}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-[#9FB0CC]">
+                      <div className="text-xs text-slate-500 dark:text-[var(--fz-mut)]">
                         {lang === 'fa' ? wallet.networkFa : wallet.networkEn}
                       </div>
                     </div>
@@ -195,7 +195,7 @@ export function DonateView({ lang }: DonateViewProps) {
                   <button
                     type="button"
                     onClick={() => handleCopy(wallet.id, wallet.address)}
-                    className="h-10 px-4 rounded-xl border border-teal-500/40 dark:border-[#3DD6C3]/35 bg-teal-50 dark:bg-[#0D3233] text-teal-800 dark:text-[#3DD6C3] text-xs font-semibold hover:bg-teal-100 dark:hover:bg-[#124244] transition-colors shrink-0 cursor-pointer"
+                    className="h-10 px-4 rounded-xl border border-teal-500/40 dark:border-[var(--fz-acc)]/35 bg-teal-50 dark:bg-[#0D3233] text-teal-800 dark:text-[var(--fz-acc)] text-xs font-semibold hover:bg-teal-100 dark:hover:bg-[#124244] transition-colors shrink-0 cursor-pointer"
                   >
                     {isCopied
                       ? lang === 'fa'
@@ -209,7 +209,7 @@ export function DonateView({ lang }: DonateViewProps) {
 
                 <div
                   dir="ltr"
-                  className="rounded-xl bg-slate-50 dark:bg-[#0B1220] border border-slate-200/80 dark:border-[#233149]/80 px-3 py-2.5 text-xs font-mono text-slate-800 dark:text-[#E8EEF9] break-all select-all"
+                  className="rounded-xl bg-slate-50 dark:bg-[var(--fz-bg)] border border-slate-200/80 dark:border-[var(--fz-line)]/80 px-3 py-2.5 text-xs font-mono text-slate-800 dark:text-[var(--fz-text)] break-all select-all"
                 >
                   {wallet.address}
                 </div>

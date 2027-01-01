@@ -34,20 +34,20 @@ export function CodeBlock({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-200 dark:border-[#233149] bg-slate-50 dark:bg-[#0E1626]">
-        <span className="text-xs font-medium text-slate-700 dark:text-[#9FB0CC] font-mono code-surface truncate">
+    <div className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-200 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-side)]">
+        <span className="text-xs font-medium text-slate-700 dark:text-[var(--fz-mut)] font-mono code-surface truncate">
           {title}
         </span>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-slate-700 dark:text-[#E8EEF9] hover:border-teal-500/60 dark:hover:border-[#3DD6C3]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-slate-700 dark:text-[var(--fz-text)] hover:border-teal-500/60 dark:hover:border-[var(--fz-acc)]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[#3DD6C3]" />
+                <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[var(--fz-acc)]" />
                 {lang === 'fa' ? 'کپی شد' : 'Copied'}
               </>
             ) : (
@@ -61,7 +61,7 @@ export function CodeBlock({
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#081A18] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               {lang === 'fa' ? 'دانلود' : 'Download'}

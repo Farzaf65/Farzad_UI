@@ -1,0 +1,323 @@
+/* Farzad dynamic theme: 120 OKLCH palettes, asymmetric bevels, smooth non-invisible motion. */
+:root {
+  --fz-h: 180;
+  --fz-h2: 270;
+  --fz-c: 0.17;
+  --fz-l: 80%;
+  --fz-acc: oklch(var(--fz-l) var(--fz-c) var(--fz-h));
+  --fz-acc2: oklch(calc(var(--fz-l) - 7%) var(--fz-c) var(--fz-h));
+  --fz-mix: oklch(var(--fz-l) var(--fz-c) var(--fz-h2));
+  --fz-on: oklch(19% 0.04 var(--fz-h));
+  --fz-bg: oklch(17% 0.035 var(--fz-h2));
+  --fz-side: oklch(20% 0.04 var(--fz-h2));
+  --fz-card: oklch(23% 0.045 var(--fz-h2));
+  --fz-soft: oklch(28% 0.055 var(--fz-h2));
+  --fz-line: oklch(36% 0.07 var(--fz-h2));
+  --fz-text: oklch(95% 0.015 var(--fz-h2));
+  --fz-mut: oklch(77% 0.045 var(--fz-h2));
+  --color-teal-50: oklch(97% 0.025 var(--fz-h));
+  --color-teal-500: oklch(65% var(--fz-c) var(--fz-h));
+  --color-teal-600: oklch(56% var(--fz-c) var(--fz-h));
+  --color-teal-700: oklch(49% var(--fz-c) var(--fz-h));
+  --color-teal-800: oklch(41% 0.1 var(--fz-h));
+}
+
+/* Soft ambient aurora background glow (lighter in light mode for crisp readability) */
+#root > div.min-h-screen {
+  padding-bottom: 62px;
+  background-image:
+    radial-gradient(60% 45% at 15% 0%, color-mix(in oklab, var(--fz-acc) 11%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 90% 30%, color-mix(in oklab, var(--fz-mix) 10%, transparent), transparent 70%),
+    radial-gradient(60% 40% at 40% 100%, color-mix(in oklab, var(--fz-mix) 7%, transparent), transparent 70%);
+  background-size: 160% 160%;
+  animation: fzAurora 22s ease-in-out infinite alternate;
+}
+
+html.dark #root > div.min-h-screen {
+  background-image:
+    radial-gradient(60% 45% at 15% 0%, color-mix(in oklab, var(--fz-acc) 17%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 90% 30%, color-mix(in oklab, var(--fz-mix) 17%, transparent), transparent 70%),
+    radial-gradient(60% 40% at 40% 100%, color-mix(in oklab, var(--fz-mix) 12%, transparent), transparent 70%);
+}
+
+/* Asymmetric shapes */
+.rounded-2xl {
+  border-radius: 26px 8px 26px 8px;
+}
+
+.rounded-xl {
+  border-radius: 18px 6px 18px 6px;
+}
+
+.rounded-lg {
+  border-radius: 13px 5px 13px 5px;
+}
+
+html.dark div.rounded-2xl {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--fz-acc) 16%, transparent),
+    0 14px 34px -24px var(--fz-acc);
+}
+
+html:not(.dark) div.rounded-2xl {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--color-teal-600) 14%, transparent),
+    0 12px 28px -22px color-mix(in oklab, var(--color-teal-700) 40%, transparent);
+}
+
+div.w-8.h-8.font-extrabold {
+  clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+}
+
+/* Primary action buttons */
+button[class~="bg-[var(--fz-acc)]"],
+button.bg-teal-600 {
+  background-image: linear-gradient(110deg, var(--fz-acc), var(--fz-mix), var(--fz-acc));
+  background-size: 220% 100%;
+  color: var(--fz-on);
+  border-radius: 0;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  animation: fzShine 6s ease-in-out infinite alternate;
+}
+
+button[class~="bg-[var(--fz-acc)]"]:disabled,
+button.bg-teal-600:disabled {
+  animation: none;
+}
+
+/* Headings with light/dark mode contrast */
+h1 {
+  background: linear-gradient(100deg, var(--fz-acc), var(--fz-mix), var(--fz-acc));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: fzShine 7s ease-in-out infinite alternate;
+}
+
+html.dark h1 {
+  filter: drop-shadow(0 0 16px color-mix(in oklab, var(--fz-acc) 32%, transparent));
+}
+
+html:not(.dark) h1 {
+  background-image: linear-gradient(100deg, var(--color-teal-700), oklch(44% var(--fz-c) var(--fz-h2)), var(--color-teal-700));
+  filter: none;
+}
+
+/* Responsive non-invisible motion (never flash from opacity 0 on menu switches) */
+.animate-page-in {
+  animation: fzFade 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-page-in > div > *,
+form > * {
+  animation: fzIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-page-in > div > :nth-child(2),
+form > :nth-child(2) {
+  animation-delay: 25ms;
+}
+
+.animate-page-in > div > :nth-child(3),
+form > :nth-child(3) {
+  animation-delay: 50ms;
+}
+
+.animate-page-in > div > :nth-child(4),
+form > :nth-child(4) {
+  animation-delay: 75ms;
+}
+
+.animate-page-in > div > :nth-child(n + 5),
+form > :nth-child(n + 5) {
+  animation-delay: 95ms;
+}
+
+.animate-backdrop-in {
+  animation: fzBackdrop 180ms ease-out both;
+}
+
+.animate-backdrop-in > div {
+  --fz-from: 42px;
+  animation: fzDrawer 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[dir="ltr"] .animate-backdrop-in > div {
+  --fz-from: -42px;
+}
+
+.animate-modal-in {
+  animation: fzIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.h-full.rounded-full {
+  transition: width 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+nav button {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    transform 180ms ease,
+    box-shadow 200ms ease;
+}
+
+nav button:hover {
+  transform: scale(1.012);
+}
+
+nav button[class*="bg-teal-50"] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--fz-acc) 45%, transparent),
+    0 0 20px -10px var(--fz-acc);
+}
+
+/* Floating 120-color palette picker (kept below modals z-50 and toasts z-60) */
+.fz-fab {
+  position: fixed;
+  left: 10px;
+  bottom: 12px;
+  z-index: 45;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  cursor: pointer;
+  clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+  background: conic-gradient(#ff5a7a, #ffb020, #6ee76e, #20d6e6, #7a7cff, #e05cff, #ff5a7a);
+  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.45);
+}
+
+.fz-fab:hover {
+  transform: scale(1.06);
+}
+
+.fz-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  background: transparent;
+}
+
+.fz-sheet {
+  position: fixed;
+  left: 12px;
+  bottom: 62px;
+  z-index: 45;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 26px 8px 26px 8px;
+  background: var(--fz-card);
+  color: var(--fz-text);
+  border: 1px solid var(--fz-line);
+  box-shadow: 0 24px 60px -20px #000;
+  animation: fzIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fz-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--fz-line);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fz-sheet-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid var(--fz-line);
+  background: var(--fz-soft);
+  color: var(--fz-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.fz-sheet h4 {
+  margin: 10px 0 6px;
+  font-size: 11px;
+  color: var(--fz-mut);
+  font-weight: 600;
+}
+
+.fz-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 7px;
+}
+
+.fz-dot {
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  cursor: pointer;
+  border-radius: 50% 14% 50% 14%;
+}
+
+.fz-dot[aria-pressed="true"] {
+  border-color: #fff;
+  transform: rotate(45deg);
+}
+
+@keyframes fzBackdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fzFade {
+  from { opacity: 0.78; }
+  to { opacity: 1; }
+}
+
+@keyframes fzIn {
+  from {
+    opacity: 0.72;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fzDrawer {
+  from {
+    opacity: 0.8;
+    transform: translateX(var(--fz-from));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fzShine {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+
+@keyframes fzAurora {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 60%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+  }
+  #root > div.min-h-screen,
+  h1,
+  button {
+    animation: none !important;
+  }
+}

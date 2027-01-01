@@ -371,11 +371,11 @@ export function ClientFormModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[480px] max-h-[90vh] overflow-y-auto overscroll-contain touch-pan-y thin-scroll rounded-2xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#0E1626] p-5 sm:p-6 shadow-2xl animate-modal-in"
+        className="w-full max-w-[480px] max-h-[90vh] overflow-y-auto overscroll-contain touch-pan-y thin-scroll rounded-2xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-side)] p-5 sm:p-6 shadow-2xl animate-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 mb-4">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-[#E8EEF9]">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-[var(--fz-text)]">
             {editingClient
               ? lang === 'fa'
                 ? `ویرایش کاربر (${editingClient.displayName || editingClient.name})`
@@ -391,7 +391,7 @@ export function ClientFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-[#9FB0CC] hover:bg-slate-100 dark:hover:bg-[#17233B] cursor-pointer"
+            className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 dark:text-[var(--fz-mut)] hover:bg-slate-100 dark:hover:bg-[var(--fz-soft)] cursor-pointer"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -400,7 +400,7 @@ export function ClientFormModal({
 
         {/* Mode toggle when creating a new user */}
         {!editingClient && (
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-slate-200 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] mb-5">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] mb-5">
             <button
               type="button"
               onClick={() => {
@@ -409,8 +409,8 @@ export function ClientFormModal({
               }}
               className={`h-9 rounded-lg text-xs font-semibold cursor-pointer ${
                 mode === 'manual'
-                  ? 'bg-[#3DD6C3] text-[#072320] shadow-sm'
-                  : 'text-slate-600 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9]'
+                  ? 'bg-[var(--fz-acc)] text-[var(--fz-on)] shadow-sm'
+                  : 'text-slate-600 dark:text-[var(--fz-mut)] hover:text-slate-900 dark:hover:text-[var(--fz-text)]'
               }`}
             >
               {lang === 'fa' ? 'ساخت دستی' : 'Manual Setup'}
@@ -423,8 +423,8 @@ export function ClientFormModal({
               }}
               className={`h-9 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                 mode === 'ready'
-                  ? 'bg-[#3DD6C3] text-[#072320] shadow-sm'
-                  : 'text-slate-600 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9]'
+                  ? 'bg-[var(--fz-acc)] text-[var(--fz-on)] shadow-sm'
+                  : 'text-slate-600 dark:text-[var(--fz-mut)] hover:text-slate-900 dark:hover:text-[var(--fz-text)]'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -449,7 +449,7 @@ export function ClientFormModal({
             /* CLEAN MINIMAL READY SERVICE SCREEN (with Location node instead of Config IP) */
             <div key="ready-mode" className="space-y-4 animate-page-in">
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'نام کاربر (فارسی یا انگلیسی)' : 'User Name (Persian or English)'}
                 </label>
                 <input
@@ -458,18 +458,18 @@ export function ClientFormModal({
                   onChange={(e) => setReadyName(e.target.value)}
                   placeholder={lang === 'fa' ? 'مثال: رضا یا reza' : 'e.g. alex'}
                   required
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'لوکیشن (نود)' : 'Location (Node)'}
                 </label>
                 <select
                   value={nodeId}
                   onChange={(e) => handleNodeChange(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                 >
                   {nodes.length === 0 ? (
                     <option value="">
@@ -489,13 +489,13 @@ export function ClientFormModal({
               {/* Saved plans list + Add plans button */}
               <div className="space-y-2.5 pt-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-600 dark:text-[#9FB0CC]">
+                  <span className="text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)]">
                     {lang === 'fa' ? 'تعرفه‌های ذخیره‌شده' : 'Saved Plans'}
                   </span>
                   <button
                     type="button"
                     onClick={() => setAddPlanOpen((v) => !v)}
-                    className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-teal-500/50 dark:border-[#3DD6C3]/50 text-xs font-semibold text-teal-700 dark:text-[#3DD6C3] hover:bg-teal-50 dark:hover:bg-[#3DD6C3]/10 cursor-pointer"
+                    className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-teal-500/50 dark:border-[var(--fz-acc)]/50 text-xs font-semibold text-teal-700 dark:text-[var(--fz-acc)] hover:bg-teal-50 dark:hover:bg-[var(--fz-acc)]/10 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     {lang === 'fa' ? 'اضافه کردن تعرفه‌ها' : 'Add Plans'}
@@ -505,9 +505,9 @@ export function ClientFormModal({
                 {/* Collapsible Add Plan Builder */}
                 <div className="smooth-collapse" data-open={addPlanOpen}>
                   <div>
-                    <div className="rounded-xl border border-slate-200 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] p-3.5 space-y-3 mb-2">
+                    <div className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] p-3.5 space-y-3 mb-2">
                       <div>
-                        <label className="block text-[11px] text-slate-500 dark:text-[#9FB0CC] mb-1">
+                        <label className="block text-[11px] text-slate-500 dark:text-[var(--fz-mut)] mb-1">
                           {lang === 'fa' ? 'نام تعرفه (اختیاری)' : 'Plan Title (optional)'}
                         </label>
                         <input
@@ -515,13 +515,13 @@ export function ClientFormModal({
                           value={planTitle}
                           onChange={(e) => setPlanTitle(e.target.value)}
                           placeholder={lang === 'fa' ? 'مثال: یک‌ماهه اقتصادی' : 'e.g. Monthly 50GB'}
-                          className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs"
+                          className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-xs"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block text-[11px] text-slate-500 dark:text-[#9FB0CC] mb-1">
+                          <label className="block text-[11px] text-slate-500 dark:text-[var(--fz-mut)] mb-1">
                             {lang === 'fa' ? 'مدت زمان (۰ = نامحدود)' : 'Duration (0 = ∞)'}
                           </label>
                           <input
@@ -530,17 +530,17 @@ export function ClientFormModal({
                             dir="ltr"
                             value={planDuration}
                             onChange={(e) => setPlanDuration(Number(e.target.value))}
-                            className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-mono tabular-nums"
+                            className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-xs font-mono tabular-nums"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-slate-500 dark:text-[#9FB0CC] mb-1">
+                          <label className="block text-[11px] text-slate-500 dark:text-[var(--fz-mut)] mb-1">
                             {lang === 'fa' ? 'واحد زمان' : 'Unit'}
                           </label>
                           <select
                             value={planUnit}
                             onChange={(e) => setPlanUnit(e.target.value as DurationUnit)}
-                            className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs"
+                            className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-xs"
                           >
                             <option value="minutes">{lang === 'fa' ? 'دقیقه' : 'Minutes'}</option>
                             <option value="hours">{lang === 'fa' ? 'ساعت' : 'Hours'}</option>
@@ -551,7 +551,7 @@ export function ClientFormModal({
 
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block text-[11px] text-slate-500 dark:text-[#9FB0CC] mb-1">
+                          <label className="block text-[11px] text-slate-500 dark:text-[var(--fz-mut)] mb-1">
                             {lang === 'fa' ? 'حجم (GB، ۰ = نامحدود)' : 'Volume (GB, 0 = ∞)'}
                           </label>
                           <input
@@ -560,17 +560,17 @@ export function ClientFormModal({
                             dir="ltr"
                             value={planVolumeGb}
                             onChange={(e) => setPlanVolumeGb(Number(e.target.value))}
-                            className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-mono tabular-nums"
+                            className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-xs font-mono tabular-nums"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-slate-500 dark:text-[#9FB0CC] mb-1">
+                          <label className="block text-[11px] text-slate-500 dark:text-[var(--fz-mut)] mb-1">
                             {lang === 'fa' ? 'پروتکل' : 'Protocol'}
                           </label>
                           <select
                             value={planProtocol}
                             onChange={(e) => setPlanProtocol(e.target.value as ClientProtocol)}
-                            className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs"
+                            className="w-full h-9 px-2.5 rounded-lg border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-xs"
                           >
                             <option value="udp">UDP</option>
                             <option value="tcp">TCP</option>
@@ -583,14 +583,14 @@ export function ClientFormModal({
                         <button
                           type="button"
                           onClick={() => setAddPlanOpen(false)}
-                          className="h-8 px-3 rounded-lg border border-slate-300 dark:border-[#233149] text-xs cursor-pointer"
+                          className="h-8 px-3 rounded-lg border border-slate-300 dark:border-[var(--fz-line)] text-xs cursor-pointer"
                         >
                           {lang === 'fa' ? 'بستن' : 'Close'}
                         </button>
                         <button
                           type="button"
                           onClick={handleCreatePlan}
-                          className="h-8 px-3.5 rounded-lg bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] text-xs font-semibold cursor-pointer"
+                          className="h-8 px-3.5 rounded-lg bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] text-xs font-semibold cursor-pointer"
                         >
                           {lang === 'fa' ? 'ذخیره تعرفه' : 'Save Plan'}
                         </button>
@@ -600,7 +600,7 @@ export function ClientFormModal({
                 </div>
 
                 {plans.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-[#233149] p-5 text-center text-xs text-slate-500 dark:text-[#9FB0CC]">
+                  <div className="rounded-xl border border-dashed border-slate-300 dark:border-[var(--fz-line)] p-5 text-center text-xs text-slate-500 dark:text-[var(--fz-mut)]">
                     {lang === 'fa'
                       ? 'هنوز تعرفه‌ای اضافه نشده است. روی «اضافه کردن تعرفه‌ها» بزنید.'
                       : 'No saved plans yet. Click Add Plans to create one.'}
@@ -615,16 +615,16 @@ export function ClientFormModal({
                           onClick={() => setSelectedPlanId(p.id)}
                           className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border cursor-pointer transition-all ${
                             active
-                              ? 'border-[#3DD6C3] bg-teal-50 dark:bg-[#3DD6C3]/15'
-                              : 'border-slate-200 dark:border-[#233149] bg-slate-50/70 dark:bg-[#0B1220] hover:border-teal-500/50 dark:hover:border-[#3DD6C3]/50'
+                              ? 'border-[var(--fz-acc)] bg-teal-50 dark:bg-[var(--fz-acc)]/15'
+                              : 'border-slate-200 dark:border-[var(--fz-line)] bg-slate-50/70 dark:bg-[var(--fz-bg)] hover:border-teal-500/50 dark:hover:border-[var(--fz-acc)]/50'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-bold text-slate-900 dark:text-[#E8EEF9] flex items-center gap-1.5">
-                              {active && <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[#3DD6C3] shrink-0" />}
+                            <div className="text-xs font-bold text-slate-900 dark:text-[var(--fz-text)] flex items-center gap-1.5">
+                              {active && <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[var(--fz-acc)] shrink-0" />}
                               <span className="truncate">{p.title}</span>
                             </div>
-                            <div className="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-[#9FB0CC] tabular-nums" dir="ltr">
+                            <div className="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-[var(--fz-mut)] tabular-nums" dir="ltr">
                               {p.protocol.toUpperCase()} · {p.durationValue === 0 ? '∞' : `${p.durationValue} ${unitLabel(p.durationUnit, lang)}`} · {p.totalLimitGb === 0 ? '∞ GB' : `${p.totalLimitGb} GB`}
                             </div>
                           </div>
@@ -651,7 +651,7 @@ export function ClientFormModal({
             /* MANUAL MODE */
             <div key="manual-mode" className="space-y-4 animate-page-in">
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'نام کاربر (انگلیسی)' : 'Username (English)'}
                 </label>
                 <input
@@ -664,14 +664,14 @@ export function ClientFormModal({
                   }}
                   placeholder="client-01"
                   required
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                 />
               </div>
 
               {/* OpenVPN App Login Credentials */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                     {lang === 'fa' ? 'نام کاربری برنامه OpenVPN' : 'OpenVPN App User'}
                   </label>
                   <input
@@ -680,11 +680,11 @@ export function ClientFormModal({
                     value={vpnUsername}
                     onChange={(e) => setVpnUsername(e.target.value)}
                     placeholder="client-01"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                     {lang === 'fa' ? 'رمز برنامه OpenVPN' : 'OpenVPN App Pass'}
                   </label>
                   <div className="flex gap-1.5">
@@ -693,12 +693,12 @@ export function ClientFormModal({
                       dir="ltr"
                       value={vpnPassword}
                       onChange={(e) => setVpnPassword(e.target.value)}
-                      className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                      className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                     />
                     <button
                       type="button"
                       onClick={() => setVpnPassword(randomPassword(10))}
-                      className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-600 dark:text-[#9FB0CC] hover:text-teal-600 dark:hover:text-[#3DD6C3] cursor-pointer shrink-0"
+                      className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-600 dark:text-[var(--fz-mut)] hover:text-teal-600 dark:hover:text-[var(--fz-acc)] cursor-pointer shrink-0"
                       title={lang === 'fa' ? 'تولید رمز جدید' : 'Regenerate password'}
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
@@ -708,7 +708,7 @@ export function ClientFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'پروتکل' : 'Protocol'}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -727,8 +727,8 @@ export function ClientFormModal({
                         onClick={() => setProtocol(item.id)}
                         className={`h-10 rounded-xl text-xs font-semibold border cursor-pointer whitespace-nowrap ${
                           active
-                            ? 'bg-[#3DD6C3] border-[#3DD6C3] text-[#072320]'
-                            : 'border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-700 dark:text-[#E8EEF9] hover:border-teal-500/60 dark:hover:border-[#3DD6C3]/60'
+                            ? 'bg-[var(--fz-acc)] border-[var(--fz-acc)] text-[var(--fz-on)]'
+                            : 'border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-700 dark:text-[var(--fz-text)] hover:border-teal-500/60 dark:hover:border-[var(--fz-acc)]/60'
                         }`}
                       >
                         {item.label}
@@ -739,13 +739,13 @@ export function ClientFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'لوکیشن (نود)' : 'Location (Node)'}
                 </label>
                 <select
                   value={nodeId}
                   onChange={(e) => handleNodeChange(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                 >
                   {nodes.length === 0 ? (
                     <option value="">
@@ -762,7 +762,7 @@ export function ClientFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                   {lang === 'fa' ? 'IP داخل کانفیگ' : 'Config Endpoint IP / Domain'}
                 </label>
                 {endpointOptions.length > 0 ? (
@@ -770,7 +770,7 @@ export function ClientFormModal({
                     value={endpointOverride}
                     onChange={(e) => setEndpointOverride(e.target.value)}
                     dir="ltr"
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                   >
                     {endpointOptions.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -788,21 +788,21 @@ export function ClientFormModal({
                       setEndpointOverride(e.target.value);
                     }}
                     placeholder="IP or domain"
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                   />
                 )}
               </div>
 
               {/* DNS Preset Selector + Manual Override */}
-              <div className="rounded-xl border border-slate-200 dark:border-[#233149] bg-slate-50/70 dark:bg-[#0B1220] p-3.5 space-y-2.5">
-                <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC]">
+              <div className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-slate-50/70 dark:bg-[var(--fz-bg)] p-3.5 space-y-2.5">
+                <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)]">
                   {lang === 'fa' ? 'سرور DNS (انتخاب از لیست یا دستی)' : 'DNS Server (preset or manual)'}
                 </label>
                 <select
                   value={dnsPresetId}
                   onChange={(e) => handleDnsPresetChange(e.target.value)}
                   dir="ltr"
-                  className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                  className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                 >
                   <option value="default">
                     {lang === 'fa'
@@ -828,7 +828,7 @@ export function ClientFormModal({
                       setDnsPresetId('custom');
                     }}
                     placeholder="Primary DNS"
-                    className="h-9 px-3 rounded-lg border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                    className="h-9 px-3 rounded-lg border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                   />
                   <input
                     type="text"
@@ -839,14 +839,14 @@ export function ClientFormModal({
                       setDnsPresetId('custom');
                     }}
                     placeholder="Secondary (optional)"
-                    className="h-9 px-3 rounded-lg border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                    className="h-9 px-3 rounded-lg border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                     {settings.sharedPortMode
                       ? lang === 'fa'
                         ? 'پورت (سرویس مشترک)'
@@ -869,11 +869,11 @@ export function ClientFormModal({
                     }
                     disabled={settings.sharedPortMode}
                     onChange={(e) => setPort(Number(e.target.value))}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono tabular-nums disabled:opacity-60"
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono tabular-nums disabled:opacity-60"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                     {lang === 'fa' ? 'سرعت (Mbps)' : 'Speed (Mbps)'}
                   </label>
                   <input
@@ -882,14 +882,14 @@ export function ClientFormModal({
                     min={0}
                     value={speedLimitMbps}
                     onChange={(e) => setSpeedLimitMbps(Number(e.target.value))}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono tabular-nums"
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono tabular-nums"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                     {lang === 'fa' ? 'مدت (۰ = نامحدود)' : 'Duration (0 = ∞)'}
                   </label>
                   <input
@@ -898,17 +898,17 @@ export function ClientFormModal({
                     min={0}
                     value={durationValue}
                     onChange={(e) => setDurationValue(Number(e.target.value))}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono tabular-nums"
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                     {lang === 'fa' ? 'واحد' : 'Unit'}
                   </label>
                   <select
                     value={durationUnit}
                     onChange={(e) => setDurationUnit(e.target.value as DurationUnit)}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm"
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm"
                   >
                     <option value="minutes">{lang === 'fa' ? 'دقیقه' : 'Minutes'}</option>
                     <option value="hours">{lang === 'fa' ? 'ساعت' : 'Hours'}</option>
@@ -919,7 +919,7 @@ export function ClientFormModal({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                     {lang === 'fa' ? 'سقف روزانه (GB)' : 'Daily Cap (GB)'}
                   </label>
                   <input
@@ -928,11 +928,11 @@ export function ClientFormModal({
                     min={0}
                     value={dailyLimitGb}
                     onChange={(e) => setDailyLimitGb(Number(e.target.value))}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono tabular-nums"
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+                  <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                     {lang === 'fa' ? 'سقف کلی (GB)' : 'Total Cap (GB)'}
                   </label>
                   <input
@@ -941,7 +941,7 @@ export function ClientFormModal({
                     min={0}
                     value={totalLimitGb}
                     onChange={(e) => setTotalLimitGb(Number(e.target.value))}
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono tabular-nums"
+                    className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono tabular-nums"
                   />
                 </div>
               </div>
@@ -959,7 +959,7 @@ export function ClientFormModal({
               <button
                 type="button"
                 onClick={() => onResetUsage(editingClient.uid)}
-                className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] text-xs font-medium text-slate-700 dark:text-[#E8EEF9] hover:border-amber-500/60 dark:hover:border-[#F5B84B]/60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] text-xs font-medium text-slate-700 dark:text-[var(--fz-text)] hover:border-amber-500/60 dark:hover:border-[#F5B84B]/60 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 {lang === 'fa' ? 'ریست مصرف' : 'Reset Usage'}
@@ -972,13 +972,13 @@ export function ClientFormModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="h-10 px-4 rounded-xl border border-slate-300 dark:border-[#233149] text-sm font-medium text-slate-700 dark:text-[#E8EEF9] hover:bg-slate-100 dark:hover:bg-[#17233B] cursor-pointer"
+                className="h-10 px-4 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] text-sm font-medium text-slate-700 dark:text-[var(--fz-text)] hover:bg-slate-100 dark:hover:bg-[var(--fz-soft)] cursor-pointer"
               >
                 {lang === 'fa' ? 'انصراف' : 'Cancel'}
               </button>
               <button
                 type="submit"
-                className="h-10 px-5 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] font-semibold text-sm cursor-pointer"
+                className="h-10 px-5 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] font-semibold text-sm cursor-pointer"
               >
                 {editingClient
                   ? lang === 'fa'

@@ -126,12 +126,12 @@ export function LoginView({
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F4F7FB] dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] transition-colors">
+    <div className="min-h-screen flex flex-col justify-between bg-[#F4F7FB] dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] transition-colors">
       <div className="flex items-center justify-end p-4">
         <button
           type="button"
           onClick={onToggleTheme}
-          className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] text-slate-600 dark:text-[#9FB0CC] hover:text-slate-900 dark:hover:text-[#E8EEF9] transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] text-slate-600 dark:text-[var(--fz-mut)] hover:text-slate-900 dark:hover:text-[var(--fz-text)] transition-colors cursor-pointer"
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         >
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -141,17 +141,17 @@ export function LoginView({
       <main className="flex-1 flex items-center justify-center px-4 pb-6">
         <div className="w-full max-w-[390px]">
           <div className="text-center mb-8">
-            <h1 className="text-5xl font-bold tracking-tight text-teal-600 dark:text-[#3DD6C3]">
+            <h1 className="text-5xl font-bold tracking-tight text-teal-600 dark:text-[var(--fz-acc)]">
               Farzad
             </h1>
-            <p className="mt-3 text-sm text-slate-500 dark:text-[#9FB0CC]">
+            <p className="mt-3 text-sm text-slate-500 dark:text-[var(--fz-mut)]">
               {lang === 'fa' ? 'ورود به پنل' : 'Sign in to panel'}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'نام کاربری' : 'Username'}
               </label>
               <input
@@ -161,12 +161,12 @@ export function LoginView({
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
                 required
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3] transition-colors"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)] transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'رمز عبور' : 'Password'}
               </label>
               <input
@@ -177,12 +177,12 @@ export function LoginView({
                 placeholder="••••••••"
                 autoComplete="current-password"
                 required
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3] transition-colors"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)] transition-colors"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs font-medium text-slate-600 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa'
                   ? 'کد دومرحله‌ای (در صورت فعال بودن)'
                   : 'Two-factor code (if enabled)'}
@@ -195,7 +195,7 @@ export function LoginView({
                 value={totp}
                 onChange={(e) => setTotp(e.target.value.replace(/\D/g, ''))}
                 placeholder={twoFactorEnabled ? '000000' : ''}
-                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#0B1220] text-slate-900 dark:text-[#E8EEF9] text-sm font-mono tracking-widest tabular-nums focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3] transition-colors"
+                className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-bg)] text-slate-900 dark:text-[var(--fz-text)] text-sm font-mono tracking-widest tabular-nums focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)] transition-colors"
               />
             </div>
 
@@ -209,7 +209,7 @@ export function LoginView({
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full h-11 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] font-semibold text-sm transition-colors cursor-pointer disabled:opacity-60"
             >
               {loading
                 ? lang === 'fa'
@@ -223,25 +223,25 @@ export function LoginView({
             <button
               type="button"
               onClick={onToggleLang}
-              className="w-full h-11 rounded-xl border border-slate-300 dark:border-[#233149] bg-white dark:bg-[#121B2E] hover:bg-slate-50 dark:hover:bg-[#17233B] text-slate-800 dark:text-[#E8EEF9] font-medium text-sm transition-colors cursor-pointer"
+              className="w-full h-11 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] hover:bg-slate-50 dark:hover:bg-[var(--fz-soft)] text-slate-800 dark:text-[var(--fz-text)] font-medium text-sm transition-colors cursor-pointer"
             >
               {lang === 'fa' ? 'English' : 'فارسی'}
             </button>
           </form>
 
           {!serverMode && (
-            <p className="mt-5 text-center text-[11px] text-slate-500 dark:text-[#9FB0CC]/80">
+            <p className="mt-5 text-center text-[11px] text-slate-500 dark:text-[var(--fz-mut)]/80">
               {lang === 'fa' ? (
                 <>
                   ورود پیش‌فرض نمایش:{' '}
-                  <span className="font-mono text-slate-700 dark:text-[#E8EEF9]" dir="ltr">
+                  <span className="font-mono text-slate-700 dark:text-[var(--fz-text)]" dir="ltr">
                     admin / admin
                   </span>
                 </>
               ) : (
                 <>
                   Default preview login:{' '}
-                  <span className="font-mono text-slate-700 dark:text-[#E8EEF9]" dir="ltr">
+                  <span className="font-mono text-slate-700 dark:text-[var(--fz-text)]" dir="ltr">
                     admin / admin
                   </span>
                 </>

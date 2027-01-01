@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import {
   Activity,
   Check,
@@ -68,6 +68,14 @@ export function NodesView({
   const [activeScriptTab, setActiveScriptTab] = useState<'backpack' | 'node' | 'exit'>('backpack');
 
   const exitNodes = nodes.filter((n) => n.role !== 'iran-relay');
+
+  useEffect(() => {
+    if (role !== 'iran-relay') return;
+    const stillValid = exitNodes.some((n) => n.id === connectedExitId);
+    if (!stillValid && exitNodes.length > 0) {
+      setConnectedExitId(exitNodes[0].id);
+    }
+  }, [role, exitNodes, connectedExitId]);
 
   const handleIpChange = (val: string) => {
     setPrimaryIp(val);
@@ -175,10 +183,10 @@ export function NodesView({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#E8EEF9]">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[var(--fz-text)]">
           {lang === 'fa' ? 'نودها و تانل ایران' : 'Nodes & Iran Tunnel'}
         </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-[#9FB0CC]">
+        <p className="mt-1 text-sm text-slate-500 dark:text-[var(--fz-mut)]">
           {lang === 'fa'
             ? 'پنل اصلی روی سرور خارج مدیریت می‌شود و نودهای خروجی یا رله ایران با توکن یک‌بارمصرف متصل می‌شوند.'
             : 'Manage external exit nodes and Iran BackPack relay servers using one-time join tokens.'}
@@ -186,15 +194,15 @@ export function NodesView({
       </div>
 
       {/* Nodes Table */}
-      <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-[#233149]">
+      <section className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-[var(--fz-line)]">
           <div className="flex items-center gap-2">
-            <Server className="w-4 h-4 text-teal-600 dark:text-[#3DD6C3]" />
+            <Server className="w-4 h-4 text-teal-600 dark:text-[var(--fz-acc)]" />
             <h2 className="text-base font-semibold">
               {lang === 'fa' ? 'لیست نودها' : 'Registered Nodes'}
             </h2>
           </div>
-          <span className="text-xs font-mono text-slate-500 dark:text-[#9FB0CC] tabular-nums">
+          <span className="text-xs font-mono text-slate-500 dark:text-[var(--fz-mut)] tabular-nums">
             {nodes.length} {lang === 'fa' ? 'نود' : 'nodes'}
           </span>
         </div>
@@ -202,7 +210,7 @@ export function NodesView({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-xs text-slate-500 dark:text-[#9FB0CC] border-b border-slate-100 dark:border-[#233149]/80 bg-slate-50/70 dark:bg-[#0E1626]">
+              <tr className="text-xs text-slate-500 dark:text-[var(--fz-mut)] border-b border-slate-100 dark:border-[var(--fz-line)]/80 bg-slate-50/70 dark:bg-[var(--fz-side)]">
                 <th className="py-3 px-5 text-start font-medium">{lang === 'fa' ? 'نام و کشور' : 'Node'}</th>
                 <th className="py-3 px-4 text-start font-medium">{lang === 'fa' ? 'نقش / حالت' : 'Role / Mode'}</th>
                 <th className="py-3 px-4 text-start font-medium">{lang === 'fa' ? 'آدرس‌ها (IP / دامنه)' : 'IPs / Domain'}</th>
@@ -210,25 +218,25 @@ export function NodesView({
                 <th className="py-3 px-5 text-start font-medium">{lang === 'fa' ? 'عملیات' : 'Actions'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-[#233149]/70">
+            <tbody className="divide-y divide-slate-100 dark:divide-[var(--fz-line)]/70">
               {nodes.map((node) => (
-                <tr key={node.id} className="hover:bg-slate-50 dark:hover:bg-[#17233B]/50 transition-colors">
+                <tr key={node.id} className="hover:bg-slate-50 dark:hover:bg-[var(--fz-soft)]/50 transition-colors">
                   <td className="py-3.5 px-5 whitespace-nowrap">
-                    <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-[#E8EEF9]">
+                    <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-[var(--fz-text)]">
                       <span>{countryFlag(node.countryCode)}</span>
                       <span className="font-mono" dir="ltr">
                         {node.name}
                       </span>
-                      <span className="text-xs font-normal text-slate-500 dark:text-[#9FB0CC]">
+                      <span className="text-xs font-normal text-slate-500 dark:text-[var(--fz-mut)]">
                         {lang === 'fa' ? node.countryNameFa : node.countryNameEn}
                       </span>
                     </div>
                   </td>
                   <td className="py-3.5 px-4 text-xs whitespace-nowrap">
-                    <div className="font-medium text-slate-800 dark:text-[#E8EEF9]">
+                    <div className="font-medium text-slate-800 dark:text-[var(--fz-text)]">
                       {roleLabel(node.role)}
                     </div>
-                    <div className="text-slate-500 dark:text-[#9FB0CC]">
+                    <div className="text-slate-500 dark:text-[var(--fz-mut)]">
                       {node.mode === 'tunnel'
                         ? lang === 'fa'
                           ? 'تانل BackPack'
@@ -238,20 +246,20 @@ export function NodesView({
                           : 'Direct'}
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 text-xs font-mono text-slate-700 dark:text-[#E8EEF9]" dir="ltr">
+                  <td className="py-3.5 px-4 text-xs font-mono text-slate-700 dark:text-[var(--fz-text)]" dir="ltr">
                     <div>{node.primaryIp || (lang === 'fa' ? 'IP تنظیم نشده' : 'Not set')}</div>
                     {node.role === 'main' && (settings.city || settings.isp) && (
-                      <div className="text-[11px] text-slate-500 dark:text-[#9FB0CC]">
+                      <div className="text-[11px] text-slate-500 dark:text-[var(--fz-mut)]">
                         {[settings.city, settings.isp].filter(Boolean).join(' · ')}
                       </div>
                     )}
                     {node.extraIps.length > 0 && (
-                      <div className="text-slate-500 dark:text-[#9FB0CC]">
+                      <div className="text-slate-500 dark:text-[var(--fz-mut)]">
                         +{node.extraIps.join(', ')}
                       </div>
                     )}
                     {node.domain && (
-                      <div className="text-teal-600 dark:text-[#3DD6C3]">{node.domain}</div>
+                      <div className="text-teal-600 dark:text-[var(--fz-acc)]">{node.domain}</div>
                     )}
                   </td>
                   <td className="py-3.5 px-4 text-xs whitespace-nowrap">
@@ -260,13 +268,13 @@ export function NodesView({
                       onClick={() => onToggleNodeStatus(node.id)}
                       className={`inline-flex items-center gap-1.5 font-medium cursor-pointer ${
                         node.status === 'active'
-                          ? 'text-teal-700 dark:text-[#3DD6C3]'
-                          : 'text-slate-500 dark:text-[#9FB0CC]'
+                          ? 'text-teal-700 dark:text-[var(--fz-acc)]'
+                          : 'text-slate-500 dark:text-[var(--fz-mut)]'
                       }`}
                     >
                       <span
                         className={`w-2 h-2 rounded-full ${
-                          node.status === 'active' ? 'bg-teal-600 dark:bg-[#3DD6C3]' : 'bg-slate-400'
+                          node.status === 'active' ? 'bg-teal-600 dark:bg-[var(--fz-acc)]' : 'bg-slate-400'
                         }`}
                       />
                       {node.status === 'active'
@@ -278,7 +286,7 @@ export function NodesView({
                           : 'Offline'}
                     </button>
                     {testResults[node.id] && (
-                      <div className="mt-1 text-[11px] font-mono text-teal-600 dark:text-[#3DD6C3]" dir="ltr">
+                      <div className="mt-1 text-[11px] font-mono text-teal-600 dark:text-[var(--fz-acc)]" dir="ltr">
                         {testResults[node.id]}
                       </div>
                     )}
@@ -289,7 +297,7 @@ export function NodesView({
                         type="button"
                         onClick={() => handleTest(node)}
                         disabled={testingId === node.id}
-                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#233149] text-xs font-medium hover:border-teal-500/60 dark:hover:border-[#3DD6C3]/60 cursor-pointer disabled:opacity-60"
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[var(--fz-line)] text-xs font-medium hover:border-teal-500/60 dark:hover:border-[var(--fz-acc)]/60 cursor-pointer disabled:opacity-60"
                       >
                         <Activity className="w-3.5 h-3.5" />
                         {testingId === node.id
@@ -305,10 +313,10 @@ export function NodesView({
                         onClick={() =>
                           handleCopy(`join-${node.id}`, generateNodeJoinCommand(settings, node))
                         }
-                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[#233149] text-xs font-medium hover:border-teal-500/60 dark:hover:border-[#3DD6C3]/60 cursor-pointer"
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-slate-200 dark:border-[var(--fz-line)] text-xs font-medium hover:border-teal-500/60 dark:hover:border-[var(--fz-acc)]/60 cursor-pointer"
                       >
                         {copiedId === `join-${node.id}` ? (
-                          <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[#3DD6C3]" />
+                          <Check className="w-3.5 h-3.5 text-teal-600 dark:text-[var(--fz-acc)]" />
                         ) : (
                           <Copy className="w-3.5 h-3.5" />
                         )}
@@ -317,7 +325,7 @@ export function NodesView({
                       <button
                         type="button"
                         onClick={() => onDeleteNode(node.id)}
-                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#233149] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer"
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[var(--fz-line)] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer"
                         title={lang === 'fa' ? 'حذف نود' : 'Delete node'}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -330,7 +338,7 @@ export function NodesView({
                 <tr>
                   <td
                     colSpan={5}
-                    className="py-8 text-center text-sm text-slate-500 dark:text-[#9FB0CC]"
+                    className="py-8 text-center text-sm text-slate-500 dark:text-[var(--fz-mut)]"
                   >
                     {lang === 'fa'
                       ? 'هنوز نودی ثبت نشده است. از فرم زیر نود جدید اضافه کنید.'
@@ -344,9 +352,9 @@ export function NodesView({
       </section>
 
       {/* Add new node form */}
-      <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 space-y-4">
+      <section className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <Plus className="w-4 h-4 text-teal-600 dark:text-[#3DD6C3]" />
+          <Plus className="w-4 h-4 text-teal-600 dark:text-[var(--fz-acc)]" />
           <h2 className="text-base font-semibold">
             {lang === 'fa' ? 'ساخت نود جدید' : 'Add New Node'}
           </h2>
@@ -354,7 +362,7 @@ export function NodesView({
 
         <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+            <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
               {lang === 'fa' ? 'نام نود' : 'Node Name'}
             </label>
             <input
@@ -364,12 +372,12 @@ export function NodesView({
               onChange={(e) => setName(e.target.value)}
               placeholder="FI-1"
               required
-              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+            <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
               {lang === 'fa' ? 'IP اصلی (تشخیص خودکار کشور)' : 'Primary IP (auto country)'}
             </label>
             <input
@@ -379,18 +387,18 @@ export function NodesView({
               onChange={(e) => handleIpChange(e.target.value)}
               placeholder="95.216.10.20"
               required
-              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+            <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
               {lang === 'fa' ? 'کشور (قابل تغییر دستی)' : 'Country'}
             </label>
             <select
               value={countryCode}
               onChange={(e) => setCountryCode(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
             >
               <option value="">
                 {lang === 'fa' ? '🌐 تشخیص خودکار از روی IP' : '🌐 Auto-detect from IP'}
@@ -404,13 +412,13 @@ export function NodesView({
           </div>
 
           <div>
-            <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+            <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
               {lang === 'fa' ? 'نقش نود' : 'Role'}
             </label>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as NodeRole)}
-              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
             >
               <option value="exit">{lang === 'fa' ? 'خروجی خارج' : 'External Exit'}</option>
               <option value="iran-relay">{lang === 'fa' ? 'رله ایران (تانل BackPack)' : 'Iran Relay (BackPack)'}</option>
@@ -418,7 +426,7 @@ export function NodesView({
           </div>
 
           <div>
-            <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+            <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
               {lang === 'fa' ? 'IPهای اضافه (با کاما)' : 'Extra IPs (comma separated)'}
             </label>
             <input
@@ -427,19 +435,19 @@ export function NodesView({
               value={extraIpsRaw}
               onChange={(e) => setExtraIpsRaw(e.target.value)}
               placeholder="203.0.113.31, 203.0.113.32"
-              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+              className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
             />
           </div>
 
           {role === 'iran-relay' ? (
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'متصل به نود خروجی' : 'Connected Exit Node'}
               </label>
               <select
                 value={connectedExitId}
                 onChange={(e) => setConnectedExitId(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
               >
                 {exitNodes.length === 0 ? (
                   <option value="">
@@ -456,7 +464,7 @@ export function NodesView({
             </div>
           ) : (
             <div>
-              <label className="block text-xs text-slate-500 dark:text-[#9FB0CC] mb-1.5">
+              <label className="block text-xs text-slate-500 dark:text-[var(--fz-mut)] mb-1.5">
                 {lang === 'fa' ? 'دامنه (اختیاری)' : 'Domain (optional)'}
               </label>
               <input
@@ -465,7 +473,7 @@ export function NodesView({
                 value={domain}
                 onChange={(e) => setDomain(e.target.value)}
                 placeholder="fi.example.com"
-                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+                className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-sm font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
               />
             </div>
           )}
@@ -473,7 +481,7 @@ export function NodesView({
           <div className="md:col-span-2 lg:col-span-3 flex justify-end">
             <button
               type="submit"
-              className="h-10 px-5 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] font-semibold text-sm transition-colors cursor-pointer"
+              className="h-10 px-5 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] font-semibold text-sm transition-colors cursor-pointer"
             >
               {lang === 'fa' ? 'ایجاد نود و ساخت دستور نصب' : 'Create Node & Join Command'}
             </button>
@@ -496,7 +504,7 @@ export function NodesView({
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Network className="w-4 h-4 text-teal-600 dark:text-[#3DD6C3]" />
+            <Network className="w-4 h-4 text-teal-600 dark:text-[var(--fz-acc)]" />
             <h2 className="text-base font-semibold">
               {lang === 'fa'
                 ? 'اسکریپت تانل ایران (BackPack) و سرور خروجی ارزان'
@@ -510,8 +518,8 @@ export function NodesView({
               onClick={() => setActiveScriptTab('backpack')}
               className={`h-9 px-3.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                 activeScriptTab === 'backpack'
-                  ? 'bg-[#3DD6C3] border-[#3DD6C3] text-[#072320]'
-                  : 'border-slate-200 dark:border-[#233149] text-slate-600 dark:text-[#9FB0CC]'
+                  ? 'bg-[var(--fz-acc)] border-[var(--fz-acc)] text-[var(--fz-on)]'
+                  : 'border-slate-200 dark:border-[var(--fz-line)] text-slate-600 dark:text-[var(--fz-mut)]'
               }`}
             >
               iran-tunnel-setup.sh
@@ -521,8 +529,8 @@ export function NodesView({
               onClick={() => setActiveScriptTab('node')}
               className={`h-9 px-3.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                 activeScriptTab === 'node'
-                  ? 'bg-[#3DD6C3] border-[#3DD6C3] text-[#072320]'
-                  : 'border-slate-200 dark:border-[#233149] text-slate-600 dark:text-[#9FB0CC]'
+                  ? 'bg-[var(--fz-acc)] border-[var(--fz-acc)] text-[var(--fz-on)]'
+                  : 'border-slate-200 dark:border-[var(--fz-line)] text-slate-600 dark:text-[var(--fz-mut)]'
               }`}
             >
               node.sh
@@ -532,8 +540,8 @@ export function NodesView({
               onClick={() => setActiveScriptTab('exit')}
               className={`h-9 px-3.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                 activeScriptTab === 'exit'
-                  ? 'bg-[#3DD6C3] border-[#3DD6C3] text-[#072320]'
-                  : 'border-slate-200 dark:border-[#233149] text-slate-600 dark:text-[#9FB0CC]'
+                  ? 'bg-[var(--fz-acc)] border-[var(--fz-acc)] text-[var(--fz-on)]'
+                  : 'border-slate-200 dark:border-[var(--fz-line)] text-slate-600 dark:text-[var(--fz-mut)]'
               }`}
             >
               exit-server-setup.sh
@@ -541,7 +549,7 @@ export function NodesView({
           </div>
         </div>
 
-        <p className="text-xs text-slate-500 dark:text-[#9FB0CC] leading-relaxed">
+        <p className="text-xs text-slate-500 dark:text-[var(--fz-mut)] leading-relaxed">
           {lang === 'fa'
             ? `مسیر تانل: گوشی ← سرور ایران ← تانل BackPack (TCP + PCK روی پورت ${settings.tunnelPort} تا پورت 443 برای VLESS آزاد بماند) ← سرور خارج. در صورت اختلال UDP روی مسیر ایران، OpenVPN TCP پیشنهاد می‌شود.`
             : `Tunnel flow: Device → Iran Relay → BackPack (TCP+PCK port ${settings.tunnelPort}, keeping 443 free for VLESS) → Kharej Exit. If UDP is degraded, switch clients to OpenVPN TCP.`}

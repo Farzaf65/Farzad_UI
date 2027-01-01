@@ -140,10 +140,10 @@ export function BackupView({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[#E8EEF9]">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-[var(--fz-text)]">
           {lang === 'fa' ? 'بکاپ و بازیابی' : 'Backup & Restore'}
         </h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-[#9FB0CC]">
+        <p className="mt-1 text-sm text-slate-500 dark:text-[var(--fz-mut)]">
           {lang === 'fa'
             ? 'خروجی کامل تنظیمات، کاربران و گواهی‌های PKI به صورت ZIP و بازیابی هوشمند بدون تداخل.'
             : 'Export full panel state, users, and PKI certificates as ZIP and safely merge on restore.'}
@@ -162,20 +162,20 @@ export function BackupView({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Export */}
-        <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 space-y-4">
+        <section className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Archive className="w-4 h-4 text-teal-600 dark:text-[#3DD6C3]" />
+            <Archive className="w-4 h-4 text-teal-600 dark:text-[var(--fz-acc)]" />
             <h2 className="text-base font-semibold">
               {lang === 'fa' ? 'گرفتن بکاپ کامل (ZIP)' : 'Create Full Backup (ZIP)'}
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-[#9FB0CC] leading-relaxed">
+          <p className="text-xs text-slate-500 dark:text-[var(--fz-mut)] leading-relaxed">
             {lang === 'fa'
               ? `شامل ${state.clients.length} کاربر، ${state.nodes.length} نود، تنظیمات پنل و گواهی‌های ثبت‌شده.`
               : `Includes ${state.clients.length} users, ${state.nodes.length} nodes, settings, and stored certs.`}
           </p>
 
-          <label className="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl border border-slate-200 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-xs cursor-pointer">
+          <label className="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-xs cursor-pointer">
             <span>
               {lang === 'fa'
                 ? 'بکاپ خودکار روزانه روی سرور (نگهداری ۷ نسخه آخر)'
@@ -185,46 +185,46 @@ export function BackupView({
               type="checkbox"
               checked={state.settings.autoBackupDaily}
               onChange={(e) => onToggleAutoBackup(e.target.checked)}
-              className="w-4 h-4 accent-[#3DD6C3]"
+              className="w-4 h-4 accent-[var(--fz-acc)]"
             />
           </label>
 
           <button
             type="button"
             onClick={handleExportZip}
-            className="w-full h-11 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] font-semibold text-sm transition-colors cursor-pointer"
+            className="w-full h-11 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] font-semibold text-sm transition-colors cursor-pointer"
           >
             {lang === 'fa' ? 'دانلود بکاپ ZIP' : 'Download Backup ZIP'}
           </button>
         </section>
 
         {/* Restore */}
-        <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 space-y-4">
+        <section className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-5 space-y-4">
           <div className="flex items-center gap-2">
-            <Upload className="w-4 h-4 text-teal-600 dark:text-[#3DD6C3]" />
+            <Upload className="w-4 h-4 text-teal-600 dark:text-[var(--fz-acc)]" />
             <h2 className="text-base font-semibold">
               {lang === 'fa' ? 'بازیابی از فایل ZIP یا JSON' : 'Restore from ZIP or JSON'}
             </h2>
           </div>
-          <p className="text-xs text-slate-500 dark:text-[#9FB0CC] leading-relaxed">
+          <p className="text-xs text-slate-500 dark:text-[var(--fz-mut)] leading-relaxed">
             {lang === 'fa'
               ? 'کاربران تکراری رد می‌شوند و برای کاربران جدید شناسه و پورت آزاد اختصاص داده می‌شود.'
               : 'Duplicate users are skipped; new entries receive free IDs and ports.'}
           </p>
 
-          <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-[#E8EEF9] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-[var(--fz-text)] cursor-pointer">
             <input
               type="checkbox"
               checked={restoreCerts}
               onChange={(e) => setRestoreCerts(e.target.checked)}
-              className="w-4 h-4 accent-[#3DD6C3]"
+              className="w-4 h-4 accent-[var(--fz-acc)]"
             />
             {lang === 'fa'
               ? 'بازیابی گواهی‌ها (در سرور واقعی از گواهی فعلی پشتیبان گرفته می‌شود)'
               : 'Restore certificates too (backs up current certs on VPS)'}
           </label>
 
-          <label className="flex items-center justify-center w-full h-11 rounded-xl border border-dashed border-teal-600/60 dark:border-[#3DD6C3]/60 bg-teal-50/50 dark:bg-[#3DD6C3]/10 text-teal-700 dark:text-[#3DD6C3] text-sm font-semibold hover:bg-teal-50 dark:hover:bg-[#3DD6C3]/15 transition-colors cursor-pointer">
+          <label className="flex items-center justify-center w-full h-11 rounded-xl border border-dashed border-teal-600/60 dark:border-[var(--fz-acc)]/60 bg-teal-50/50 dark:bg-[var(--fz-acc)]/10 text-teal-700 dark:text-[var(--fz-acc)] text-sm font-semibold hover:bg-teal-50 dark:hover:bg-[var(--fz-acc)]/15 transition-colors cursor-pointer">
             <span>{lang === 'fa' ? 'انتخاب فایل بکاپ (.zip / .json)' : 'Choose backup (.zip / .json)'}</span>
             <input
               type="file"
@@ -237,7 +237,7 @@ export function BackupView({
       </div>
 
       {message && (
-        <div className="rounded-xl border border-teal-300 dark:border-[#3DD6C3]/40 bg-teal-50 dark:bg-[#3DD6C3]/10 px-4 py-3 text-xs text-teal-800 dark:text-[#3DD6C3]">
+        <div className="rounded-xl border border-teal-300 dark:border-[var(--fz-acc)]/40 bg-teal-50 dark:bg-[var(--fz-acc)]/10 px-4 py-3 text-xs text-teal-800 dark:text-[var(--fz-acc)]">
           {message}
         </div>
       )}
@@ -248,14 +248,14 @@ export function BackupView({
       )}
 
       {/* Shared PEM Certs */}
-      <section className="rounded-xl border border-slate-200 dark:border-[#233149] bg-white dark:bg-[#121B2E] p-5 space-y-4">
+      <section className="rounded-xl border border-slate-200 dark:border-[var(--fz-line)] bg-white dark:bg-[var(--fz-card)] p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-teal-600 dark:text-[#3DD6C3]" />
+          <KeyRound className="w-4 h-4 text-teal-600 dark:text-[var(--fz-acc)]" />
           <h2 className="text-base font-semibold">
             {lang === 'fa' ? 'مخزن گواهی‌های مشترک سرور (PEM)' : 'Shared Server Certificates (PEM)'}
           </h2>
         </div>
-        <p className="text-xs text-slate-500 dark:text-[#9FB0CC]">
+        <p className="text-xs text-slate-500 dark:text-[var(--fz-mut)]">
           {lang === 'fa'
             ? 'در صورت وارد کردن ca.crt و tc.key/ta.key، این مقادیر به‌صورت خودکار درون تمام فایل‌های .ovpn خروجی قرار می‌گیرند.'
             : 'Paste ca.crt and tc.key/ta.key once to automatically embed them in all exported .ovpn files.'}
@@ -263,7 +263,7 @@ export function BackupView({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-mono text-slate-600 dark:text-[#9FB0CC] mb-1.5" dir="ltr">
+            <label className="block text-xs font-mono text-slate-600 dark:text-[var(--fz-mut)] mb-1.5" dir="ltr">
               ca.crt
             </label>
             <textarea
@@ -272,11 +272,11 @@ export function BackupView({
               value={caDraft}
               onChange={(e) => setCaDraft(e.target.value)}
               placeholder="-----BEGIN CERTIFICATE-----"
-              className="w-full p-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+              className="w-full p-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
             />
           </div>
           <div>
-            <label className="block text-xs font-mono text-slate-600 dark:text-[#9FB0CC] mb-1.5" dir="ltr">
+            <label className="block text-xs font-mono text-slate-600 dark:text-[var(--fz-mut)] mb-1.5" dir="ltr">
               {state.settings.tlsMode === 'tls-crypt' ? 'tc.key (tls-crypt)' : 'ta.key (tls-auth)'}
             </label>
             <textarea
@@ -285,17 +285,17 @@ export function BackupView({
               value={tlsDraft}
               onChange={(e) => setTlsDraft(e.target.value)}
               placeholder="-----BEGIN OpenVPN Static key V1-----"
-              className="w-full p-3 rounded-xl border border-slate-300 dark:border-[#233149] bg-slate-50 dark:bg-[#0B1220] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[#3DD6C3]"
+              className="w-full p-3 rounded-xl border border-slate-300 dark:border-[var(--fz-line)] bg-slate-50 dark:bg-[var(--fz-bg)] text-xs font-mono focus:outline-none focus:border-teal-600 dark:focus:border-[var(--fz-acc)]"
             />
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-teal-700 dark:text-[#3DD6C3]">{savedCertMsg}</span>
+          <span className="text-xs text-teal-700 dark:text-[var(--fz-acc)]">{savedCertMsg}</span>
           <button
             type="button"
             onClick={handleSaveCerts}
-            className="h-10 px-5 rounded-xl bg-[#3DD6C3] hover:bg-[#2EC2B0] text-[#072320] text-sm font-semibold cursor-pointer"
+            className="h-10 px-5 rounded-xl bg-[var(--fz-acc)] hover:bg-[var(--fz-acc2)] text-[var(--fz-on)] text-sm font-semibold cursor-pointer"
           >
             {lang === 'fa' ? 'ذخیره گواهی‌ها' : 'Save Certificates'}
           </button>
